@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbital — GitHub, Jira &amp; Gerrit Birth Chart</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      color: #F5F2EB;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(244, 196, 78, 0.11) 0%, transparent 42%),
+        radial-gradient(circle at 18% 82%, rgba(52, 211, 153, 0.07) 0%, transparent 38%),
+        radial-gradient(circle at 84% 18%, rgba(251, 113, 133, 0.07) 0%, transparent 38%),
+        #07090D;
+      overflow-x: hidden;
+    }
+    .font-serif-ed { font-family: 'Instrument Serif', Georgia, serif; }
+    .font-mono-sm { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    .glass-bar {
+      background: rgba(14, 18, 26, 0.82);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(244, 196, 78, 0.18);
+    }
+
+    /* Squashed-box platform switcher (GitHub / Jira / Gerrit) */
+    .squashed-box {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+    }
+    .squashed-glider {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      border-radius: 7px;
+      background: #F4C44E;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+    .squashed-btn {
+      position: relative;
+      z-index: 1;
+      padding: 4px 11px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.1;
+      border-radius: 7px;
+      transition: color 0.22s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Bottom Gliding Dock (Always stays at bottom) */
+    #glidingDock {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      z-index: 35;
+      transform: translateX(-50%);
+      transition: box-shadow 0.35s ease;
+    }
+
+    .dock-track {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+    }
+    #dockGlider {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 5px;
+      border-radius: 999px;
+      background: #F4C44E;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      z-index: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .dock-tab {
+      position: relative;
+      z-index: 1;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(245, 242, 235, 0.78);
+      transition: color 0.25s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .dock-tab.active {
+      color: #07090D;
+    }
+    .dock-tab:hover:not(.active) {
+      color: #FFFFFF;
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .glass-pill:hover {
+      background: rgba(255, 255, 255, 0.065);
+      border-color: rgba(244, 196, 78, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .item-card {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      border-radius: 18px;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+    .item-card:hover {
+      background: rgba(255, 255, 255, 0.065);
+      border-color: rgba(244, 196, 78, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .wheel-node {
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .wheel-node:hover { transform: scale(1.32); }
+
+    .view-enter {
+      animation: viewIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes viewIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(244, 196, 78, 0.22); border-radius: 99px; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- TOP FLOATING BAR: BRAND + SEARCH + TOP SQUASHED-BOX (GITHUB | JIRA | GERRIT) -->
+  <header class="fixed top-3.5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-4xl rounded-2xl px-3.5 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 glass-bar shadow-2xl">
+    <!-- Brand + Home click -->
+    <button type="button" id="brandHomeBtn" class="flex items-center gap-2 pl-1 flex-shrink-0 cursor-pointer hover:opacity-85 transition">
+      <span class="text-[#F4C44E] text-sm">✦</span>
+      <span class="font-serif-ed text-xl tracking-wide">Orbital</span>
+    </button>
+
+    <!-- Search Input -->
+    <div class="relative flex-1 min-w-[140px] max-w-[230px]">
+      <form id="searchForm" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.06]">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-[#F4C44E]/75 flex-shrink-0"></i>
+        <input
+          id="usernameInput"
+          type="text"
+          value="shadcn"
+          placeholder="username"
+          autocomplete="off"
+          spellcheck="false"
+          class="w-full bg-transparent text-xs font-medium text-[#F5F2EB] placeholder-white/40 outline-none"
+        />
+        <button type="submit" class="text-xs text-[#F4C44E] opacity-80 hover:opacity-100 cursor-pointer">↵</button>
+      </form>
+
+      <div id="searchPopover" class="hidden absolute left-0 top-10 w-56 rounded-2xl p-2 shadow-2xl z-50 glass-bar">
+        <div class="px-2 py-1 text-[10px] font-mono-sm uppercase tracking-widest text-white/40">Quick Profiles</div>
+        <div class="grid grid-cols-2 gap-1 mt-1">
+          <button type="button" data-quick="shadcn" class="quick-pick text-left px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/10 cursor-pointer">@shadcn</button>
+          <button type="button" data-quick="torvalds" class="quick-pick text-left px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/10 cursor-pointer">@torvalds</button>
+          <button type="button" data-quick="gaearon" class="quick-pick text-left px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/10 cursor-pointer">@gaearon</button>
+          <button type="button" data-quick="yyx990803" class="quick-pick text-left px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/10 cursor-pointer">@yyx990803</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP SQUASHED-BOX PLATFORM SWITCHER (GITHUB | JIRA | GERRIT) -->
+    <div class="squashed-box flex-shrink-0" id="topPlatformBox" role="group" aria-label="Source platform">
+      <div class="squashed-glider" id="topPlatformGlider"></div>
+      <button type="button" data-platform="github" class="squashed-btn">GitHub</button>
+      <button type="button" data-platform="jira" class="squashed-btn">Jira</button>
+      <button type="button" data-platform="gerrit" class="squashed-btn">Gerrit</button>
+    </div>
+
+    <!-- Refresh & Import/Settings -->
+    <div class="flex items-center gap-1 flex-shrink-0">
+      <button id="refreshBtn" type="button" class="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-white/10 transition cursor-pointer" title="Refresh live data">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-white/75"></i>
+      </button>
+      <button id="sourcesBtn" type="button" class="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-white/10 transition cursor-pointer" title="API Key, Auto-Refresh & Jira/Gerrit Import">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#F4C44E]"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- GLIDING DOCK: STARTS AT BOTTOM, GLIDES TO TOP ON CLICK! -->
+  <nav id="glidingDock" class="rounded-full glass-bar shadow-2xl max-w-[calc(100%-24px)]">
+    <div class="dock-track" id="dockTrack">
+      <div id="dockGlider"></div>
+      <button type="button" id="backChartBtn" class="hidden relative z-10 px-3 py-2 rounded-full text-xs font-mono-sm text-white/65 hover:text-[#F4C44E] transition cursor-pointer" title="Return to Birth Chart">✦ Chart</button>
+      <button type="button" data-dock-tab="prs" class="dock-tab">PRs</button>
+      <button type="button" data-dock-tab="issues" class="dock-tab">Issues</button>
+      <button type="button" data-dock-tab="clock" class="dock-tab">24h Clock</button>
+      <button type="button" data-dock-tab="repos" class="dock-tab">Repos</button>
+    </div>
+  </nav>
+
+  <!-- VIEW 0: MAIN ORBITAL BIRTH CHART (WHEN DOCK IS AT BOTTOM) -->
+  <main id="chartView" class="view-enter min-h-screen flex flex-col items-center justify-start px-5 pt-24 pb-36 max-w-6xl mx-auto">
+    <div class="text-center mb-4">
+      <div id="zodiacLine" class="text-[11px] font-mono-sm uppercase tracking-[0.22em] text-[#F4C44E]/80">—</div>
+      <div class="flex items-center justify-center gap-3 mt-1.5">
+        <img id="userAvatar" src="" alt="avatar" class="w-10 h-10 rounded-full object-cover ring-1 ring-[#F4C44E]/40" />
+        <h1 id="userName" class="font-serif-ed text-4xl sm:text-6xl tracking-tight leading-none">—</h1>
+      </div>
+      <div id="activePlatformHint" class="text-[11px] font-mono-sm text-white/50 mt-2">GitHub Live · Jira &amp; Gerrit ready</div>
+    </div>
+
+    <!-- 3-COLUMN FLOATING CONSTELLATION -->
+    <div class="w-full grid grid-cols-1 lg:grid-cols-12 items-center gap-8">
+      <div class="lg:col-span-3 flex lg:flex-col justify-around lg:items-end text-center lg:text-right gap-8">
+        <button type="button" data-jump-tab="prs" class="group text-center lg:text-right cursor-pointer">
+          <div class="text-[10px] font-mono-sm uppercase tracking-widest text-white/45 group-hover:text-[#F4C44E] transition">Total PRs</div>
+          <div id="statPrTotal" class="font-serif-ed text-5xl text-[#F4C44E] mt-1 leading-none">—</div>
+          <div id="statPrSub" class="text-xs text-white/55 mt-1">—</div>
+        </button>
+
+        <button type="button" data-jump-tab="issues" class="group text-center lg:text-right cursor-pointer">
+          <div class="text-[10px] font-mono-sm uppercase tracking-widest text-white/45 group-hover:text-[#34D399] transition">Issues &amp; Tickets</div>
+          <div id="statIssueTotal" class="font-serif-ed text-5xl text-[#34D399] mt-1 leading-none">—</div>
+          <div id="statIssueSub" class="text-xs text-white/55 mt-1">—</div>
+        </button>
+      </div>
+
+      <div class="lg:col-span-6 flex flex-col items-center">
+        <div id="orbitalWheelBox" class="w-full max-w-[340px]" style="filter: drop-shadow(0 0 38px rgba(244,196,78,0.14));"></div>
+        <div id="orbitalReadout" class="text-xs font-mono-sm text-[#F4C44E]/85 mt-2 text-center min-h-[18px]">Hover any orbital node to inspect</div>
+      </div>
+
+      <div class="lg:col-span-3 flex lg:flex-col justify-around lg:items-start text-center lg:text-left gap-8">
+        <button type="button" data-jump-tab="prs" class="group text-center lg:text-left cursor-pointer">
+          <div class="text-[10px] font-mono-sm uppercase tracking-widest text-white/45 group-hover:text-[#38BDF8] transition">Jira &amp; Gerrit</div>
+          <div id="statCrossTotal" class="font-serif-ed text-5xl text-[#38BDF8] mt-1 leading-none">—</div>
+          <div id="statCrossSub" class="text-xs text-white/55 mt-1">—</div>
+        </button>
+
+        <button type="button" data-jump-tab="clock" class="group text-center lg:text-left cursor-pointer">
+          <div class="text-[10px] font-mono-sm uppercase tracking-widest text-white/45 group-hover:text-[#FB7185] transition">Peak Hour</div>
+          <div id="statPeakHour" class="font-serif-ed text-5xl text-[#FB7185] mt-1 leading-none">—</div>
+          <div id="statChrono" class="text-xs text-white/55 mt-1">—</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- PR ORBIT STRIP (OPEN, MERGED, CLOSED, DRAFTS, NEEDS ATTENTION) -->
+    <div class="w-full max-w-3xl mt-6">
+      <div class="text-center text-[10px] font-mono-sm uppercase tracking-[0.2em] text-white/40 mb-3">Pull Request Orbit · Click any state to open</div>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
+        <button type="button" data-pr-state="open" class="glass-pill rounded-2xl px-4 py-3.5 text-center cursor-pointer">
+          <div id="cntOpen" class="font-serif-ed text-3xl text-[#34D399] leading-none">—</div>
+          <div class="text-[10px] font-mono-sm uppercase tracking-wider text-white/55 mt-1.5">Open</div>
+        </button>
+        <button type="button" data-pr-state="merged" class="glass-pill rounded-2xl px-4 py-3.5 text-center cursor-pointer">
+          <div id="cntMerged" class="font-serif-ed text-3xl text-[#F4C44E] leading-none">—</div>
+          <div class="text-[10px] font-mono-sm uppercase tracking-wider text-white/55 mt-1.5">Merged</div>
+        </button>
+        <button type="button" data-pr-state="closed" class="glass-pill rounded-2xl px-4 py-3.5 text-center cursor-pointer">
+          <div id="cntClosed" class="font-serif-ed text-3xl text-white/75 leading-none">—</div>
+          <div class="text-[10px] font-mono-sm uppercase tracking-wider text-white/55 mt-1.5">Closed</div>
+        </button>
+        <button type="button" data-pr-state="draft" class="glass-pill rounded-2xl px-4 py-3.5 text-center cursor-pointer">
+          <div id="cntDraft" class="font-serif-ed text-3xl text-[#38BDF8] leading-none">—</div>
+          <div class="text-[10px] font-mono-sm uppercase tracking-wider text-white/55 mt-1.5">Drafts</div>
+        </button>
+        <button type="button" data-pr-state="attention" class="glass-pill rounded-2xl px-4 py-3.5 text-center col-span-2 sm:col-span-1 cursor-pointer" style="border-color: rgba(251, 113, 133, 0.35);">
+          <div id="cntAttention" class="font-serif-ed text-3xl text-[#FB7185] leading-none">—</div>
+          <div class="text-[10px] font-mono-sm uppercase tracking-wider text-[#FB7185]/90 mt-1.5">Needs Attention</div>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 1: ACTIVE TAB SECTION (REVEALED CLEANLY BELOW GLIDING TOP DOCK) -->
+  <section id="tabView" class="hidden view-enter min-h-screen max-w-3xl mx-auto px-5 pt-24 pb-32 space-y-6">
+    <!-- Section Header + Inline Squashed-Box Source Switcher for PRs / Issues -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-white/10">
+      <div>
+        <div id="tabKicker" class="text-[10px] font-mono-sm uppercase tracking-[0.22em] text-[#F4C44E]/80">—</div>
+        <h2 id="tabTitle" class="font-serif-ed text-4xl sm:text-5xl leading-none mt-1">—</h2>
+      </div>
+      <!-- Inline Squashed-Box Switcher inside PRs & Issues sections -->
+      <div id="inlineSourceWrap" class="squashed-box">
+        <div class="squashed-glider" id="inlinePlatformGlider"></div>
+        <button type="button" data-inline-platform="github" class="squashed-btn">GitHub</button>
+        <button type="button" data-inline-platform="jira" class="squashed-btn">Jira</button>
+        <button type="button" data-inline-platform="gerrit" class="squashed-btn">Gerrit</button>
+      </div>
+    </div>
+
+    <div id="tabBody" class="space-y-6"></div>
+  </section>
+
+  <!-- SOURCES & IMPORT MODAL -->
+  <div id="sourcesModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl border border-[#F4C44E]/20" style="background: #0D111A;">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif-ed text-3xl">Sources &amp; Live Sync</h3>
+        <button id="closeSourcesBtn" type="button" class="w-8 h-8 rounded-full border border-white/15 text-xs text-white/75 cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-3 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.07]">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold">GitHub Live Polling (60s)</div>
+            <div class="text-[11px] text-white/45">Auto-refresh PRs &amp; comments</div>
+          </div>
+          <button id="pollToggleBtn" type="button" class="px-3 py-1 rounded-full text-[11px] font-semibold border border-white/15 cursor-pointer">OFF</button>
+        </div>
+        <input id="tokenInput" type="password" placeholder="Optional GitHub PAT (ghp_...)" class="w-full px-3.5 py-2 rounded-xl text-xs font-mono-sm bg-black/40 border border-white/10 text-white outline-none" />
+      </div>
+
+      <div class="space-y-3 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.07]">
+        <div class="text-xs font-semibold">Import Jira or Gerrit (JSON / CSV)</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="px-3 py-2.5 rounded-xl text-center text-xs font-medium bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30 hover:bg-[#38BDF8]/25 transition cursor-pointer">
+            Import Jira
+            <input id="jiraFileInput" type="file" accept=".json,.csv" class="hidden" />
+          </label>
+          <label class="px-3 py-2.5 rounded-xl text-center text-xs font-medium bg-[#FB7185]/15 text-[#FB7185] border border-[#FB7185]/30 hover:bg-[#FB7185]/25 transition cursor-pointer">
+            Import Gerrit
+            <input id="gerritFileInput" type="file" accept=".json,.csv" class="hidden" />
+          </label>
+        </div>
+        <button id="resetSampleBtn" type="button" class="w-full py-2 rounded-xl text-[11px] font-mono-sm text-white/55 hover:text-white border border-white/10 cursor-pointer">Reset Jira &amp; Gerrit to Sample</button>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="saveSourcesBtn" type="button" class="px-5 py-2.5 rounded-full text-xs font-semibold bg-[#F4C44E] text-[#07090D] cursor-pointer">Save &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-xs font-medium shadow-2xl bg-[#F4C44E] text-[#07090D]"></div>
+
+  <script>
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      username: 'shadcn',
+      token: '',
+      livePoll: false,
+      pollTimer: null,
+      platform: 'github', // 'github' | 'jira' | 'gerrit' (synced across top & inline squashed boxes)
+      activeTab: null,    // null (Birth Chart, dock at bottom) | 'prs' | 'issues' | 'clock' | 'repos' (dock at top)
+      prFilter: 'all',
+      jiraCustom: false,
+      gerritCustom: false,
+      data: null,
+      jiraItems: [],
+      gerritItems: [],
+      activeCharts: []
+    };
+
+    // =========================================================================
+    // SAMPLE JIRA & GERRIT DATA
+    // =========================================================================
+    function buildSampleJira(username) {
+      const now = Date.now(), ago = h => new Date(now - h * 3600000).toISOString();
+      return [
+        { key: 'ENG-412', title: 'Migrate design tokens pipeline to CSS v4 variables', type: 'Story', status: 'In Review', priority: 'High', points: 5, updated: ago(3), comments: 4, needsAttention: true, lastComment: 'Alex: Can we verify fallback tokens for dark surfaces?', assignee: username },
+        { key: 'ENG-398', title: 'Fix OAuth refresh race condition on concurrent tabs', type: 'Bug', status: 'In Progress', priority: 'Critical', points: 3, updated: ago(9), comments: 2, needsAttention: true, lastComment: 'Priya: Repro steps attached from staging build #884.', assignee: username },
+        { key: 'ENG-385', title: 'Add keyboard focus trap to slide-over telemetry panel', type: 'Task', status: 'Done', priority: 'Medium', points: 2, updated: ago(28), comments: 1, needsAttention: false, lastComment: 'QA verified on Safari & Chrome.', assignee: username },
+        { key: 'ENG-371', title: 'Benchmark real-time polling memory footprint', type: 'Task', status: 'In Progress', priority: 'Low', points: 2, updated: ago(52), comments: 0, needsAttention: false, lastComment: '', assignee: username }
+      ];
+    }
+
+    function buildSampleGerrit(username) {
+      const now = Date.now(), ago = h => new Date(now - h * 3600000).toISOString();
+      return [
+        { changeId: 'I9f4a21c8', number: 18492, subject: 'core/api: stream incremental PR status counts in parallel', project: 'platform/tracker', branch: 'main', status: 'OPEN', patchset: 4, codeReview: -1, updated: ago(2), comments: 3, needsAttention: true, lastComment: 'Reviewer (-1): Please guard empty search payload on 403.', owner: username },
+        { changeId: 'I7c11e904', number: 18461, subject: 'ui/orbital: add luminous natal wheel aspect rings', project: 'web/gitchart', branch: 'main', status: 'OPEN', patchset: 2, codeReview: 1, updated: ago(7), comments: 1, needsAttention: true, lastComment: 'Reviewer (+1): Looks clean—one nit on mobile spacing.', owner: username },
+        { changeId: 'I3a88d512', number: 18410, subject: 'build: cache chart.js bundle & trim unused polyfills', project: 'web/gitchart', branch: 'main', status: 'MERGED', patchset: 3, codeReview: 2, updated: ago(30), comments: 2, needsAttention: false, lastComment: 'Submitted cleanly.', owner: username },
+        { changeId: 'I2b65c019', number: 18389, subject: 'wip: experimental gerrit webhook bridge', project: 'infra/sync', branch: 'dev', status: 'DRAFT', patchset: 1, codeReview: 0, updated: ago(64), comments: 0, needsAttention: false, lastComment: '', owner: username }
+      ];
+    }
+
+    // =========================================================================
+    // UTILITIES
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+    function fmtNum(n) {
+      if (n === null || n === undefined || Number.isNaN(n)) return '0';
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+      return n.toLocaleString();
+    }
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function repoFromUrl(url) {
+      if (!url) return 'repo';
+      const i = url.indexOf('/repos/');
+      return i >= 0 ? url.slice(i + 7) : url;
+    }
+    function fmtDateTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    }
+    function getZodiac(dateStr) {
+      const d = new Date(dateStr), m = d.getUTCMonth() + 1, day = d.getUTCDate();
+      const signs = [
+        ['Capricorn', 1, 19], ['Aquarius', 2, 18], ['Pisces', 3, 20],
+        ['Aries', 4, 19], ['Taurus', 5, 20], ['Gemini', 6, 20],
+        ['Cancer', 7, 22], ['Leo', 8, 22], ['Virgo', 9, 22],
+        ['Libra', 10, 22], ['Scorpio', 11, 21], ['Sagittarius', 12, 21],
+        ['Capricorn', 12, 31]
+      ];
+      for (const [name, sm, sd] of signs) { if (m === sm && day <= sd) return name; if (m < sm) return name; }
+      return 'Capricorn';
+    }
+    function avatarSvg(username) {
+      const ch = (username || 'G')[0].toUpperCase();
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" rx="60" fill="#131824"/><text x="60" y="76" font-family="Georgia, serif" font-size="52" fill="#F4C44E" text-anchor="middle">${ch}</text></svg>`
+      );
+    }
+    function getPeakHourInfo(data) {
+      const hours = new Array(24).fill(0);
+      [...data.events, ...data.prs, ...data.issues].forEach(it => {
+        if (it?.created_at) hours[new Date(it.created_at).getUTCHours()]++;
+      });
+      let peakH = 0;
+      for (let h = 1; h < 24; h++) if (hours[h] > hours[peakH]) peakH = h;
+      let label = 'Balanced';
+      if (peakH >= 22 || peakH < 5) label = 'Night Owl';
+      else if (peakH >= 5 && peakH < 12) label = 'Dawn Builder';
+      else if (peakH >= 12 && peakH < 18) label = 'Afternoon Architect';
+      else label = 'Evening Sprinter';
+      return { hours, peakH, peakStr: `${String(peakH).padStart(2, '0')}:00`, label };
+    }
+
+    function buildFallbackSnapshot(username) {
+      const now = new Date();
+      const mk = (days, hr) => { const d = new Date(now.getTime() - days * 86400000); d.setUTCHours(hr, 20, 0, 0); return d.toISOString(); };
+      return {
+        isFallback: true,
+        user: { login: username, name: username, avatar_url: '', html_url: 'https://github.com/' + username, created_at: '2011-12-08T14:22:00Z', public_repos: 64, followers: 18400 },
+        prCounts: { total: 412, open: 14, merged: 368, closed: 24, draft: 6, attention: 5 },
+        issueTotal: 295,
+        prs: [
+          { title: 'feat(registry): support multi-theme tokens & CSS variables', repository_url: 'https://api.github.com/repos/' + username + '/ui', state: 'open', draft: false, comments: 4, pull_request: {}, created_at: mk(1, 15), html_url: 'https://github.com/' + username },
+          { title: 'wip(orbital): stream Gerrit + Jira comment alerts', repository_url: 'https://api.github.com/repos/' + username + '/tracker', state: 'open', draft: true, comments: 2, pull_request: {}, created_at: mk(2, 18), html_url: 'https://github.com/' + username },
+          { title: 'fix(cli): resolve workspace alias detection for monorepos', repository_url: 'https://api.github.com/repos/' + username + '/ui', state: 'closed', draft: false, comments: 3, pull_request: { merged_at: mk(4, 19) }, created_at: mk(5, 17), html_url: 'https://github.com/' + username },
+          { title: 'docs: add interactive birth chart wheel guide', repository_url: 'https://api.github.com/repos/' + username + '/docs', state: 'open', draft: false, comments: 0, pull_request: {}, created_at: mk(8, 21), html_url: 'https://github.com/' + username },
+          { title: 'chore: deprecate legacy theme adapter', repository_url: 'https://api.github.com/repos/' + username + '/ui', state: 'closed', draft: false, comments: 1, pull_request: {}, created_at: mk(14, 13), html_url: 'https://github.com/' + username }
+        ],
+        issues: [
+          { title: 'RFC: Accessible keyboard navigation for radial data wheels', repository_url: 'https://api.github.com/repos/' + username + '/ui', state: 'open', comments: 7, created_at: mk(3, 17), html_url: 'https://github.com/' + username },
+          { title: 'Bug: Rate limit banner should allow instant PAT paste', repository_url: 'https://api.github.com/repos/' + username + '/cli', state: 'closed', comments: 2, created_at: mk(10, 20), html_url: 'https://github.com/' + username },
+          { title: 'Feature: Cross-sync Jira & Gerrit CL review status', repository_url: 'https://api.github.com/repos/' + username + '/tracker', state: 'open', comments: 5, created_at: mk(18, 14), html_url: 'https://github.com/' + username }
+        ],
+        repos: [
+          { name: 'ui', description: 'Accessible, customizable component primitives.', stargazers_count: 82400, forks_count: 5400, language: 'TypeScript', updated_at: mk(1, 12), html_url: 'https://github.com/' + username },
+          { name: 'taxonomy', description: 'Open source application built with modern web primitives.', stargazers_count: 18200, forks_count: 2900, language: 'TypeScript', updated_at: mk(6, 15), html_url: 'https://github.com/' + username },
+          { name: 'next-contentlayer', description: 'Content pipeline starter kit.', stargazers_count: 4100, forks_count: 380, language: 'JavaScript', updated_at: mk(14, 18), html_url: 'https://github.com/' + username },
+          { name: 'design-tokens', description: 'Multi-theme CSS variable tokens.', stargazers_count: 2300, forks_count: 190, language: 'CSS', updated_at: mk(20, 10), html_url: 'https://github.com/' + username }
+        ],
+        events: [
+          { type: 'PushEvent', repo: { name: username + '/ui' }, created_at: mk(0, 16) },
+          { type: 'PullRequestEvent', repo: { name: username + '/ui' }, created_at: mk(1, 18) },
+          { type: 'IssuesEvent', repo: { name: username + '/cli' }, created_at: mk(2, 20) }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // GLIDER POSITIONING (TOP SQUASHED BOX, INLINE SQUASHED BOX, BOTTOM/TOP DOCK)
+    // =========================================================================
+    function syncSquashedBox(boxId, gliderId, attr) {
+      const box = document.getElementById(boxId);
+      const glider = document.getElementById(gliderId);
+      if (!box || !glider) return;
+      const btns = box.querySelectorAll(`[${attr}]`);
+      btns.forEach(btn => {
+        const isActive = btn.getAttribute(attr) === state.platform;
+        btn.style.color = isActive ? '#07090D' : 'rgba(245, 242, 235, 0.7)';
+        if (isActive) {
+          glider.style.width = `${btn.offsetWidth}px`;
+          glider.style.transform = `translateX(${btn.offsetLeft - 3}px)`;
+        }
+      });
+    }
+
+    function syncDockGlider() {
+      const dock = document.getElementById('glidingDock');
+      const glider = document.getElementById('dockGlider');
+      const backBtn = document.getElementById('backChartBtn');
+      const tabs = document.querySelectorAll('[data-dock-tab]');
+
+      if (state.activeTab) {
+        backBtn.classList.remove('hidden');
+      } else {
+        backBtn.classList.add('hidden');
+      }
+
+      // Measure after backBtn visibility toggles
+      requestAnimationFrame(() => {
+        let activeEl = null;
+        tabs.forEach(btn => {
+          const isAct = btn.getAttribute('data-dock-tab') === state.activeTab;
+          btn.classList.toggle('active', isAct);
+          if (isAct) activeEl = btn;
+        });
+        if (activeEl) {
+          glider.style.opacity = '1';
+          glider.style.width = `${activeEl.offsetWidth}px`;
+          glider.style.transform = `translateX(${activeEl.offsetLeft - 5}px)`;
+        } else {
+          glider.style.opacity = '0';
+        }
+      });
+    }
+
+    function setPlatform(plat) {
+      state.platform = plat;
+      syncSquashedBox('topPlatformBox', 'topPlatformGlider', 'data-platform');
+      syncSquashedBox('inlineSourceWrap', 'inlinePlatformGlider', 'data-inline-platform');
+      if (state.activeTab === 'prs' || state.activeTab === 'issues') {
+        renderTabView();
+      } else {
+        renderMain();
+      }
+    }
+
+    function setActiveTab(tab, prFilter) {
+      // Clicking active tab again returns to Birth Chart
+      if (tab === state.activeTab && !prFilter) {
+        state.activeTab = null;
+      } else {
+        state.activeTab = tab;
+        if (prFilter) state.prFilter = prFilter;
+        else if (tab === 'prs' && !prFilter) state.prFilter = 'all';
+      }
+
+      const chartView = document.getElementById('chartView');
+      const tabView = document.getElementById('tabView');
+
+      if (state.activeTab) {
+        chartView.classList.add('hidden');
+        tabView.classList.remove('hidden');
+        renderTabView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        tabView.classList.add('hidden');
+        chartView.classList.remove('hidden');
+        renderMain();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      syncDockGlider();
+    }
+
+    // =========================================================================
+    // LIVE GITHUB FETCH
+    // =========================================================================
+    async function ghFetch(url) {
+      const headers = { 'Accept': 'application/vnd.github+json' };
+      if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+      const res = await fetch(url, { headers });
+      if (!res.ok) { const err = new Error(`GitHub ${res.status}`); err.status = res.status; throw err; }
+      return res.json();
+    }
+
+    async function loadUser(raw) {
+      const username = (raw || '').trim().replace(/^@/, '');
+      if (!username) return;
+      state.username = username;
+      document.getElementById('usernameInput').value = username;
+      document.getElementById('searchPopover').classList.add('hidden');
+      if (!state.jiraCustom) state.jiraItems = buildSampleJira(username);
+      if (!state.gerritCustom) state.gerritItems = buildSampleGerrit(username);
+
+      try {
+        const enc = encodeURIComponent(username);
+        const [user, repos, prAll, prOpen, prMerged, prClosedUnmerged, prDraft, prAttention, issueAll, events] = await Promise.all([
+          ghFetch(`https://api.github.com/users/${enc}`),
+          ghFetch(`https://api.github.com/users/${enc}/repos?per_page=100&sort=updated`),
+          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr&per_page=30&sort=created&order=desc`).catch(() => ({ total_count: 0, items: [] })),
+          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:open+-is:draft&per_page=1`).catch(() => ({ total_count: 0 })),
+          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:merged&per_page=1`).catch(() => ({ total_count: 0 })),
+          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:closed+is:unmerged&per_page=1`).catch(() => ({ total_count: 0 })),
+          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:draft&per_page=1`).catch(() => ({ total_count: 0 })),
+          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:open+comments:>0&per_page=1`).catch(() => ({ total_count: 0 })),
+          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:issue&per_page=30&sort=created&order=desc`).catch(() => ({ total_count: 0, items: [] })),
+          ghFetch(`https://api.github.com/users/${enc}/events/public?per_page=100`).catch(() => [])
+        ]);
+
+        state.data = {
+          isFallback: false,
+          user,
+          repos: Array.isArray(repos) ? repos : [],
+          prCounts: {
+            total: prAll.total_count || 0,
+            open: prOpen.total_count || 0,
+            merged: prMerged.total_count || 0,
+            closed: prClosedUnmerged.total_count || 0,
+            draft: prDraft.total_count || 0,
+            attention: prAttention.total_count || 0
+          },
+          prs: Array.isArray(prAll.items) ? prAll.items : [],
+          issueTotal: issueAll.total_count || 0,
+          issues: Array.isArray(issueAll.items) ? issueAll.items : [],
+          events: Array.isArray(events) ? events : []
+        };
+      } catch (err) {
+        if (err.status === 404) {
+          showToast(`@${username} not found on GitHub`);
+        } else {
+          state.data = buildFallbackSnapshot(username);
+        }
+      }
+      renderMain();
+      if (state.activeTab) renderTabView();
+    }
+
+    // =========================================================================
+    // NATAL WHEEL & MAIN CHART VIEW
+    // =========================================================================
+    function computeHouses(data) {
+      const stars = data.repos.reduce((s, r) => s + (r.stargazers_count || 0), 0);
+      const mergeRate = data.prCounts.total > 0 ? Math.round((data.prCounts.merged / data.prCounts.total) * 100) : 0;
+      const logScore = (v, max) => Math.min(100, Math.max(18, Math.round((Math.log10(v + 1) / Math.log10(max + 1)) * 100)));
+      const jiraAtt = state.jiraItems.filter(j => j.needsAttention).length;
+      const gerritAtt = state.gerritItems.filter(g => g.needsAttention).length;
+
+      return [
+        { key: 'PRs', symbol: '☉', score: logScore(data.prCounts.total, 1500), detail: `${data.prCounts.total.toLocaleString()} total PRs (${data.prCounts.open} open, ${data.prCounts.draft} drafts)` },
+        { key: 'Merge', symbol: '☽', score: Math.max(18, mergeRate), detail: `${data.prCounts.merged.toLocaleString()} merged (${mergeRate}% rate)` },
+        { key: 'Attention', symbol: '⚡', score: Math.min(100, Math.max(20, (data.prCounts.attention + jiraAtt + gerritAtt) * 12)), detail: `${data.prCounts.attention} PRs, ${jiraAtt} Jira & ${gerritAtt} Gerrit need attention` },
+        { key: 'Issues', symbol: '☿', score: logScore(data.issueTotal, 1000), detail: `${data.issueTotal.toLocaleString()} GitHub issues` },
+        { key: 'Jira', symbol: '◆', score: Math.min(100, Math.max(24, state.jiraItems.length * 18)), detail: `${state.jiraItems.length} Jira tickets (${jiraAtt} commented)` },
+        { key: 'Gerrit', symbol: '◈', score: Math.min(100, Math.max(24, state.gerritItems.length * 18)), detail: `${state.gerritItems.length} Gerrit CLs (${gerritAtt} need reply)` },
+        { key: 'Stars', symbol: '★', score: logScore(stars, 50000), detail: `${stars.toLocaleString()} stars across repos` },
+        { key: 'Repos', symbol: '♃', score: logScore(data.user.public_repos, 200), detail: `${data.user.public_repos} public repositories` }
+      ];
+    }
+
+    function renderWheel(houses) {
+      const box = document.getElementById('orbitalWheelBox');
+      const cx = 230, cy = 230, maxR = 122, outerR = 152, n = houses.length;
+      const palette = ['#F4C44E', '#34D399', '#FB7185', '#38BDF8', '#60A5FA', '#F472B6', '#FBBF24', '#A78BFA'];
+      const pts = [];
+      let m = '';
+
+      m += `<circle cx="${cx}" cy="${cy}" r="${outerR + 12}" fill="#0B0E15" stroke="rgba(244,196,78,0.32)" stroke-width="1.2"/>`;
+      m += `<circle cx="${cx}" cy="${cy}" r="${outerR}" fill="none" stroke="rgba(244,196,78,0.22)" stroke-width="0.9" stroke-dasharray="2 5"/>`;
+      [0.35, 0.7, 1].forEach(f => { m += `<circle cx="${cx}" cy="${cy}" r="${(maxR * f).toFixed(1)}" fill="none" stroke="rgba(244,196,78,0.1)" stroke-width="0.9"/>`; });
+
+      houses.forEach((h, i) => {
+        const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+        m += `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * outerR).toFixed(1)}" y2="${(cy + Math.sin(a) * outerR).toFixed(1)}" stroke="rgba(244,196,78,0.1)" stroke-width="0.8"/>`;
+        const r = (h.score / 100) * maxR;
+        pts.push(`${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`);
+        const tx = cx + Math.cos(a) * (outerR + 30), ty = cy + Math.sin(a) * (outerR + 30) + 3;
+        m += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="500" fill="#F5F2EB" opacity="0.72">${h.key.toUpperCase()}</text>`;
+      });
+
+      m += `<polygon points="${pts.join(' ')}" fill="rgba(244, 196, 78, 0.16)" stroke="#F4C44E" stroke-width="1.8" stroke-linejoin="round"/>`;
+      houses.forEach((h, i) => {
+        const a = (Math.PI * 2 * i) / n - Math.PI / 2, r = (h.score / 100) * maxR;
+        m += `<g class="wheel-node" data-hidx="${i}"><circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(cy + Math.sin(a) * r).toFixed(1)}" r="7.5" fill="${palette[i % palette.length]}" stroke="#0B0E15" stroke-width="2"/></g>`;
+      });
+
+      const year = new Date(state.data.user.created_at).getUTCFullYear();
+      m += `<circle cx="${cx}" cy="${cy}" r="22" fill="#0B0E15" stroke="rgba(244,196,78,0.4)" stroke-width="1.2"/>`;
+      m += `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#F4C44E">${year}</text>`;
+
+      box.innerHTML = `<svg viewBox="0 0 460 460" class="w-full h-auto select-none">${m}</svg>`;
+      const readout = document.getElementById('orbitalReadout');
+      box.querySelectorAll('.wheel-node').forEach(node => {
+        const idx = Number(node.getAttribute('data-hidx'));
+        const show = () => {
+          const h = houses[idx];
+          readout.innerHTML = `<span class="text-white/55">${h.symbol} ${h.key}:</span> <span class="text-[#F4C44E] font-medium">${h.detail}</span>`;
+        };
+        node.addEventListener('mouseenter', show);
+        node.addEventListener('click', show);
+      });
+    }
+
+    function renderMain() {
+      const data = state.data;
+      if (!data) return;
+      const u = data.user, c = data.prCounts, peak = getPeakHourInfo(data);
+      const bornStr = new Date(u.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      const mergePct = c.total > 0 ? Math.round((c.merged / c.total) * 100) : 0;
+
+      document.getElementById('zodiacLine').textContent = `${getZodiac(u.created_at)} · Born ${bornStr}`;
+      document.getElementById('userName').textContent = u.name || u.login;
+      const av = document.getElementById('userAvatar');
+      av.src = u.avatar_url || avatarSvg(u.login);
+      av.onerror = () => { av.src = avatarSvg(u.login); };
+
+      const platLabels = { github: 'Viewing GitHub Live', jira: state.jiraCustom ? 'Viewing Jira (Imported)' : 'Viewing Jira (Sample)', gerrit: state.gerritCustom ? 'Viewing Gerrit (Imported)' : 'Viewing Gerrit (Sample)' };
+      document.getElementById('activePlatformHint').textContent = `${platLabels[state.platform]} · Select any tab below`;
+
+      document.getElementById('statPrTotal').textContent = fmtNum(c.total);
+      document.getElementById('statPrSub').textContent = `${mergePct}% merged`;
+      document.getElementById('statIssueTotal').textContent = fmtNum(data.issueTotal + state.jiraItems.length);
+      document.getElementById('statIssueSub').textContent = `${data.issueTotal} GitHub · ${state.jiraItems.length} Jira`;
+      document.getElementById('statCrossTotal').textContent = fmtNum(state.jiraItems.length + state.gerritItems.length);
+      document.getElementById('statCrossSub').textContent = `${state.jiraItems.length} Jira · ${state.gerritItems.length} Gerrit`;
+      document.getElementById('statPeakHour').textContent = peak.peakStr;
+      document.getElementById('statChrono').textContent = `${peak.label} (UTC)`;
+
+      document.getElementById('cntOpen').textContent = fmtNum(c.open);
+      document.getElementById('cntMerged').textContent = fmtNum(c.merged);
+      document.getElementById('cntClosed').textContent = fmtNum(c.closed);
+      document.getElementById('cntDraft').textContent = fmtNum(c.draft);
+      document.getElementById('cntAttention').textContent = fmtNum(c.attention);
+
+      renderWheel(computeHouses(data));
+    }
+
+    // =========================================================================
+    // FULL-PAGE TAB VIEW (WITH INLINE GITHUB | JIRA | GERRIT SQUASHED BOX)
+    // =========================================================================
+    function clearCharts() {
+      state.activeCharts.forEach(c => { try { c.destroy(); } catch {} });
+      state.activeCharts = [];
+    }
+
+    function renderTabView() {
+      clearCharts();
+      const data = state.data;
+      if (!data) return;
+      const body = document.getElementById('tabBody');
+      const inlineBox = document.getElementById('inlineSourceWrap');
+
+      const showPlatformToggle = state.activeTab === 'prs' || state.activeTab === 'issues';
+      inlineBox.classList.toggle('hidden', !showPlatformToggle);
+      if (showPlatformToggle) {
+        requestAnimationFrame(() => syncSquashedBox('inlineSourceWrap', 'inlinePlatformGlider', 'data-inline-platform'));
+      }
+
+      // ---------------- PRS SECTION (GITHUB / JIRA / GERRIT IN SAME SECTION) ----------------
+      if (state.activeTab === 'prs') {
+        document.getElementById('tabKicker').textContent = `${state.platform.toUpperCase()} · PULL REQUESTS & REVIEWS`;
+        document.getElementById('tabTitle').textContent = state.platform === 'github' ? 'Pull Requests' : (state.platform === 'gerrit' ? 'Gerrit CLs' : 'Jira Linked Reviews');
+
+        if (state.platform === 'github') {
+          const c = data.prCounts;
+          const filters = [
+            ['all', `All (${fmtNum(c.total)})`],
+            ['open', `Open (${c.open})`],
+            ['merged', `Merged (${fmtNum(c.merged)})`],
+            ['closed', `Closed (${c.closed})`],
+            ['draft', `Drafts (${c.draft})`],
+            ['attention', `Needs Attention (${c.attention})`]
+          ];
+          const filtered = data.prs.filter(p => {
+            const isMerged = Boolean(p.pull_request?.merged_at);
+            const isDraft = Boolean(p.draft);
+            const isOpen = p.state === 'open';
+            const needsAtt = isOpen && (p.comments || 0) > 0;
+            if (state.prFilter === 'open') return isOpen && !isDraft;
+            if (state.prFilter === 'merged') return isMerged;
+            if (state.prFilter === 'closed') return !isOpen && !isMerged;
+            if (state.prFilter === 'draft') return isDraft;
+            if (state.prFilter === 'attention') return needsAtt;
+            return true;
+          });
+
+          body.innerHTML = `
+            <div class="flex flex-wrap gap-2.5">
+              ${filters.map(([k, lbl]) => `
+                <button type="button" data-pfilter="${k}" class="px-3.5 py-1.5 rounded-full text-xs font-mono-sm transition cursor-pointer" style="background:${state.prFilter === k ? 'rgba(244,196,78,0.2)' : 'rgba(255,255,255,0.04)'}; color:${state.prFilter === k ? '#F4C44E' : 'rgba(245,242,235,0.65)'}; border:1px solid ${state.prFilter === k ? 'rgba(244,196,78,0.5)' : 'rgba(255,255,255,0.09)'};">${lbl}</button>
+              `).join('')}
+            </div>
+
+            <div class="item-card p-5">
+              <div class="text-[11px] font-mono-sm uppercase tracking-wider text-white/45 mb-3">When PRs Were Raised</div>
+              <div class="relative h-48"><canvas id="prChartCanvas"></canvas></div>
+            </div>
+
+            <div class="space-y-4">
+              ${filtered.length ? filtered.map(p => {
+                const isMerged = Boolean(p.pull_request?.merged_at);
+                const isDraft = Boolean(p.draft);
+                const needsAtt = p.state === 'open' && (p.comments || 0) > 0;
+                const badge = isDraft ? 'Draft' : (isMerged ? 'Merged' : (p.state === 'open' ? 'Open' : 'Closed'));
+                const badgeCol = isDraft ? '#38BDF8' : (isMerged ? '#F4C44E' : (p.state === 'open' ? '#34D399' : '#9CA3AF'));
+                return `
+                  <a href="${p.html_url}" target="_blank" rel="noopener noreferrer" class="item-card block p-5 space-y-2.5">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="text-sm sm:text-base font-medium leading-snug">${escapeHtml(p.title)}</div>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-sm font-semibold flex-shrink-0 bg-white/[0.07]" style="color:${badgeCol};">${badge}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-sm text-white/50">
+                      <span>${escapeHtml(repoFromUrl(p.repository_url))}</span>
+                      <span>Raised ${fmtDateTime(p.created_at)}</span>
+                    </div>
+                    ${needsAtt ? `<div class="inline-flex items-center gap-1.5 text-xs font-medium text-[#FB7185] bg-[#FB7185]/10 px-3 py-1.5 rounded-xl">● Needs attention · ${p.comments} comment${p.comments === 1 ? '' : 's'}</div>` : ''}
+                  </a>`;
+              }).join('') : `<div class="item-card p-8 text-center text-xs text-white/50">No PRs in the latest 30 match this filter.</div>`}
+            </div>
+          `;
+
+          body.querySelectorAll('[data-pfilter]').forEach(btn => {
+            btn.addEventListener('click', () => { state.prFilter = btn.getAttribute('data-pfilter'); renderTabView(); });
+          });
+
+          const months = {};
+          data.prs.forEach(p => { if (!p.created_at) return; const d = new Date(p.created_at); const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; months[ym] = (months[ym] || 0) + 1; });
+          const keys = Object.keys(months).sort().slice(-8);
+          const labels = keys.length ? keys.map(ym => { const [y, m] = ym.split('-'); return new Date(Date.UTC(Number(y), Number(m) - 1, 1)).toLocaleDateString(undefined, { month: 'short', year: '2-digit' }); }) : ['None'];
+          state.activeCharts.push(new Chart(document.getElementById('prChartCanvas'), {
+            type: 'bar',
+            data: { labels, datasets: [{ data: keys.length ? keys.map(k => months[k]) : [0], backgroundColor: '#F4C44E', borderRadius: 6 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#9CA3AF' } }, y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.07)' }, ticks: { color: '#9CA3AF', precision: 0 } } } }
+          }));
+        } else if (state.platform === 'gerrit') {
+          body.innerHTML = renderGerritCards();
+        } else {
+          body.innerHTML = renderJiraCards();
+        }
+      }
+
+      // ---------------- ISSUES SECTION (GITHUB / JIRA / GERRIT IN SAME SECTION) ----------------
+      else if (state.activeTab === 'issues') {
+        document.getElementById('tabKicker').textContent = `${state.platform.toUpperCase()} · ISSUES & TICKETS`;
+        document.getElementById('tabTitle').textContent = state.platform === 'jira' ? 'Jira Tickets' : (state.platform === 'gerrit' ? 'Gerrit Review Queue' : 'GitHub Issues');
+
+        if (state.platform === 'github') {
+          body.innerHTML = `
+            <div class="space-y-4">
+              ${data.issues.length ? data.issues.slice(0, 20).map(i => {
+                const needsAtt = i.state === 'open' && (i.comments || 0) > 0;
+                return `
+                  <a href="${i.html_url}" target="_blank" rel="noopener noreferrer" class="item-card block p-5 space-y-2.5">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="text-sm sm:text-base font-medium leading-snug">${escapeHtml(i.title)}</div>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-sm font-semibold flex-shrink-0 bg-white/[0.07]" style="color:${i.state === 'open' ? '#34D399' : '#9CA3AF'};">${i.state === 'open' ? 'Open' : 'Closed'}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-sm text-white/50">
+                      <span>${escapeHtml(repoFromUrl(i.repository_url))}</span>
+                      <span>Opened ${fmtDateTime(i.created_at)}</span>
+                    </div>
+                    ${needsAtt ? `<div class="inline-flex items-center gap-1.5 text-xs text-[#FB7185] bg-[#FB7185]/10 px-3 py-1.5 rounded-xl">● ${i.comments} comment${i.comments === 1 ? '' : 's'} · needs attention</div>` : ''}
+                  </a>`;
+              }).join('') : `<div class="item-card p-8 text-center text-xs text-white/50">No recent public GitHub issues found.</div>`}
+            </div>
+          `;
+        } else if (state.platform === 'jira') {
+          body.innerHTML = renderJiraCards();
+        } else {
+          body.innerHTML = renderGerritCards();
+        }
+      }
+
+      // ---------------- 24H CLOCK SECTION ----------------
+      else if (state.activeTab === 'clock') {
+        const peak = getPeakHourInfo(data);
+        document.getElementById('tabKicker').textContent = 'CIRCADIAN RHYTHM (UTC)';
+        document.getElementById('tabTitle').textContent = '24-Hour Coding Clock';
+        body.innerHTML = `
+          <div class="item-card p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-sm">
+              <span class="text-white/55">PEAK SHIPPING WINDOW</span>
+              <span class="text-[#F4C44E] font-semibold">${peak.peakStr} UTC · ${peak.label}</span>
+            </div>
+            <div class="relative h-72"><canvas id="clockCanvas"></canvas></div>
+          </div>
+        `;
+        state.activeCharts.push(new Chart(document.getElementById('clockCanvas'), {
+          type: 'bar',
+          data: { labels: peak.hours.map((_, i) => `${String(i).padStart(2, '0')}h`), datasets: [{ data: peak.hours, backgroundColor: peak.hours.map((_, i) => i === peak.peakH ? '#F4C44E' : '#34D399'), borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#9CA3AF', maxTicksLimit: 8 } }, y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.07)' }, ticks: { color: '#9CA3AF', precision: 0 } } } }
+        }));
+      }
+
+      // ---------------- REPOS SECTION ----------------
+      else if (state.activeTab === 'repos') {
+        document.getElementById('tabKicker').textContent = `FLAGSHIP CODEBASES · ${data.user.public_repos} PUBLIC`;
+        document.getElementById('tabTitle').textContent = 'Top Repositories';
+        const top = [...data.repos].sort((a, b) => (b.stargazers_count || 0) - (a.stargazers_count || 0)).slice(0, 8);
+        body.innerHTML = `
+          <div class="space-y-4">
+            ${top.map(r => `
+              <a href="${r.html_url}" target="_blank" rel="noopener noreferrer" class="item-card block p-5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-base">${escapeHtml(r.name)}</span>
+                  <span class="font-mono-sm text-xs text-[#F4C44E] font-semibold">★ ${fmtNum(r.stargazers_count || 0)}</span>
+                </div>
+                <p class="text-xs sm:text-sm text-white/55">${escapeHtml(r.description || 'No description.')}</p>
+                <div class="text-xs font-mono-sm text-white/40 pt-1">${r.language || 'Misc'} · ⑂ ${fmtNum(r.forks_count || 0)}</div>
+              </a>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderJiraCards() {
+      return `
+        <div class="space-y-4">
+          ${state.jiraItems.map(j => `
+            <div class="item-card p-5 space-y-2.5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-xs font-mono-sm text-[#38BDF8] font-semibold mr-2">${escapeHtml(j.key)}</span>
+                  <span class="text-sm sm:text-base font-medium">${escapeHtml(j.title)}</span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-sm font-semibold flex-shrink-0 bg-white/[0.07] text-[#F4C44E]">${escapeHtml(j.status)}</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-sm text-white/50">
+                <span>${escapeHtml(j.type)} · Priority: ${escapeHtml(j.priority)} · ${j.points || 0} pts</span>
+                <span>Updated ${fmtDateTime(j.updated)}</span>
+              </div>
+              ${j.needsAttention ? `<div class="text-xs text-[#FB7185] bg-[#FB7185]/10 px-3.5 py-2 rounded-xl">● Needs attention (${j.comments} cmnts): ${escapeHtml(j.lastComment || 'New comment awaiting reply')}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    function renderGerritCards() {
+      return `
+        <div class="space-y-4">
+          ${state.gerritItems.map(g => {
+            const crCol = g.codeReview >= 2 ? '#34D399' : (g.codeReview < 0 ? '#FB7185' : '#F4C44E');
+            const crStr = g.codeReview > 0 ? `+${g.codeReview}` : String(g.codeReview);
+            return `
+              <div class="item-card p-5 space-y-2.5">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <span class="text-xs font-mono-sm text-[#FB7185] font-semibold mr-2">CL ${escapeHtml(g.number || g.changeId)}</span>
+                    <span class="text-sm sm:text-base font-medium">${escapeHtml(g.subject)}</span>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-sm font-semibold flex-shrink-0 bg-white/[0.07]" style="color:${crCol};">CR ${crStr}</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-sm text-white/50">
+                  <span>${escapeHtml(g.project)} (${escapeHtml(g.branch || 'main')}) · PS ${g.patchset || 1} · ${escapeHtml(g.status)}</span>
+                  <span>Updated ${fmtDateTime(g.updated)}</span>
+                </div>
+                ${g.needsAttention ? `<div class="text-xs text-[#FB7185] bg-[#FB7185]/10 px-3.5 py-2 rounded-xl">● Needs attention (${g.comments} cmnts): ${escapeHtml(g.lastComment || 'Review comment posted')}</div>` : ''}
+              </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    // =========================================================================
+    // CSV / JSON IMPORT
+    // =========================================================================
+    function parseCsv(text) {
+      const lines = text.trim().split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
+      return lines.slice(1).map(line => {
+        const vals = line.split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+        const obj = {}; headers.forEach((h, i) => obj[h] = vals[i] || ''); return obj;
+      });
+    }
+
+    function handleImport(file, kind) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const txt = String(reader.result || '');
+          const raw = file.name.endsWith('.csv') ? parseCsv(txt) : JSON.parse(txt);
+          const arr = Array.isArray(raw) ? raw : (raw.issues || raw.changes || []);
+          if (!arr.length) throw new Error('Empty');
+          if (kind === 'jira') {
+            state.jiraItems = arr.map((r, i) => ({
+              key: r.key || r.id || `JIRA-${i + 1}`, title: r.title || r.summary || r.fields?.summary || 'Untitled',
+              type: r.type || r.fields?.issuetype?.name || 'Task', status: r.status || r.fields?.status?.name || 'Open',
+              priority: r.priority || r.fields?.priority?.name || 'Medium', points: Number(r.points || 0),
+              updated: r.updated || new Date().toISOString(), comments: Number(r.comments || 0),
+              needsAttention: Boolean(r.needsAttention || Number(r.comments || 0) > 0), lastComment: r.lastComment || ''
+            }));
+            state.jiraCustom = true;
+            showToast(`Imported ${state.jiraItems.length} Jira tickets`);
+          } else {
+            state.gerritItems = arr.map((r, i) => ({
+              changeId: r.changeId || r.change_id || `CL-${i + 1}`, number: r.number || r._number || (1000 + i),
+              subject: r.subject || r.title || 'Untitled CL', project: r.project || 'gerrit/repo',
+              branch: r.branch || 'main', status: r.status || 'OPEN', patchset: Number(r.patchset || 1),
+              codeReview: Number(r.codeReview ?? 0), updated: r.updated || new Date().toISOString(),
+              comments: Number(r.comments || 0), needsAttention: Boolean(r.needsAttention || Number(r.codeReview ?? 0) < 0 || Number(r.comments || 0) > 0),
+              lastComment: r.lastComment || ''
+            }));
+            state.gerritCustom = true;
+            showToast(`Imported ${state.gerritItems.length} Gerrit CLs`);
+          }
+          renderMain();
+          if (state.activeTab) renderTabView();
+        } catch { showToast(`Could not parse ${kind} file`); }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // EVENTS
+    // =========================================================================
+    document.querySelectorAll('[data-platform]').forEach(btn => {
+      btn.addEventListener('click', () => setPlatform(btn.getAttribute('data-platform')));
+    });
+    document.querySelectorAll('[data-inline-platform]').forEach(btn => {
+      btn.addEventListener('click', () => setPlatform(btn.getAttribute('data-inline-platform')));
+    });
+    document.querySelectorAll('[data-dock-tab]').forEach(btn => {
+      btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-dock-tab')));
+    });
+    document.querySelectorAll('[data-jump-tab]').forEach(btn => {
+      btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-jump-tab')));
+    });
+    document.querySelectorAll('[data-pr-state]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.platform = 'github';
+        syncSquashedBox('topPlatformBox', 'topPlatformGlider', 'data-platform');
+        setActiveTab('prs', btn.getAttribute('data-pr-state'));
+      });
+    });
+
+    document.getElementById('backChartBtn').addEventListener('click', () => setActiveTab(null));
+    document.getElementById('brandHomeBtn').addEventListener('click', () => setActiveTab(null));
+
+    const usernameInput = document.getElementById('usernameInput');
+    const searchPopover = document.getElementById('searchPopover');
+    usernameInput.addEventListener('focus', () => searchPopover.classList.remove('hidden'));
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#searchForm') && !e.target.closest('#searchPopover')) searchPopover.classList.add('hidden');
+    });
+
+    document.getElementById('searchForm').addEventListener('submit', e => { e.preventDefault(); loadUser(usernameInput.value); });
+    document.querySelectorAll('.quick-pick').forEach(b => b.addEventListener('click', () => loadUser(b.getAttribute('data-quick'))));
+    document.getElementById('refreshBtn').addEventListener('click', () => loadUser(state.username));
+
+    // Sources modal
+    const sourcesModal = document.getElementById('sourcesModal');
+    document.getElementById('sourcesBtn').addEventListener('click', () => { document.getElementById('tokenInput').value = state.token; sourcesModal.classList.remove('hidden'); });
+    document.getElementById('closeSourcesBtn').addEventListener('click', () => sourcesModal.classList.add('hidden'));
+    document.getElementById('pollToggleBtn').addEventListener('click', () => {
+      state.livePoll = !state.livePoll;
+      clearInterval(state.pollTimer);
+      document.getElementById('pollToggleBtn').textContent = state.livePoll ? 'ON (60s)' : 'OFF';
+      if (state.livePoll) state.pollTimer = setInterval(() => loadUser(state.username), 60000);
+      showToast(state.livePoll ? 'Live 60s polling ON' : 'Auto-refresh OFF');
+    });
+    document.getElementById('jiraFileInput').addEventListener('change', e => handleImport(e.target.files[0], 'jira'));
+    document.getElementById('gerritFileInput').addEventListener('change', e => handleImport(e.target.files[0], 'gerrit'));
+    document.getElementById('resetSampleBtn').addEventListener('click', () => {
+      state.jiraCustom = false; state.gerritCustom = false;
+      state.jiraItems = buildSampleJira(state.username); state.gerritItems = buildSampleGerrit(state.username);
+      renderMain(); if (state.activeTab) renderTabView();
+      showToast('Jira & Gerrit reset to sample');
+    });
+    document.getElementById('saveSourcesBtn').addEventListener('click', () => {
+      state.token = document.getElementById('tokenInput').value.trim();
+      sourcesModal.classList.add('hidden');
+      loadUser(state.username);
+    });
+
+    window.addEventListener('resize', () => {
+      syncSquashedBox('topPlatformBox', 'topPlatformGlider', 'data-platform');
+      syncSquashedBox('inlineSourceWrap', 'inlinePlatformGlider', 'data-inline-platform');
+      syncDockGlider();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      syncSquashedBox('topPlatformBox', 'topPlatformGlider', 'data-platform');
+      syncDockGlider();
+      loadUser('shadcn');
+    });
+  </script>
+</body>
+</html>
