@@ -1,4 +1,4 @@
-# Orbital — GitHub, Jira & Gerrit Birth Chart
+# GitChart— GitHub, Jira & Gerrit Birth Chart
 
 **Open on Vercel:**  Gitchart(https://gitchart-omega.vercel.app)
 
