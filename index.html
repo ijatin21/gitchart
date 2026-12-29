@@ -74,9 +74,8 @@
       bottom: 20px;
       z-index: 35;
       transform: translateX(-50%);
-      transition: box-shadow 0.35s ease;
+      transition: opacity 0.3s ease, transform 0.3s ease;
     }
-
     .dock-track {
       position: relative;
       display: flex;
@@ -109,12 +108,8 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .dock-tab.active {
-      color: #07090D;
-    }
-    .dock-tab:hover:not(.active) {
-      color: #FFFFFF;
-    }
+    .dock-tab.active { color: #07090D; }
+    .dock-tab:hover:not(.active) { color: #FFFFFF; }
 
     .glass-pill {
       background: rgba(255, 255, 255, 0.035);
@@ -148,10 +143,10 @@
     .wheel-node:hover { transform: scale(1.32); }
 
     .view-enter {
-      animation: viewIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: viewIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes viewIn {
-      from { opacity: 0; transform: translateY(12px); }
+      from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -161,42 +156,30 @@
 </head>
 <body class="min-h-screen">
 
-  <!-- TOP FLOATING BAR: BRAND + SEARCH + TOP SQUASHED-BOX (GITHUB | JIRA | GERRIT) -->
+  <!-- TOP FLOATING BAR -->
   <header class="fixed top-3.5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-4xl rounded-2xl px-3.5 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 glass-bar shadow-2xl">
-    <!-- Brand + Home click -->
+    <!-- Brand -->
     <button type="button" id="brandHomeBtn" class="flex items-center gap-2 pl-1 flex-shrink-0 cursor-pointer hover:opacity-85 transition">
       <span class="text-[#F4C44E] text-sm">✦</span>
       <span class="font-serif-ed text-xl tracking-wide">Orbital</span>
     </button>
 
-    <!-- Search Input -->
-    <div class="relative flex-1 min-w-[140px] max-w-[230px]">
-      <form id="searchForm" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.06]">
-        <i data-lucide="search" class="w-3.5 h-3.5 text-[#F4C44E]/75 flex-shrink-0"></i>
-        <input
-          id="usernameInput"
-          type="text"
-          value="shadcn"
-          placeholder="username"
-          autocomplete="off"
-          spellcheck="false"
-          class="w-full bg-transparent text-xs font-medium text-[#F5F2EB] placeholder-white/40 outline-none"
-        />
-        <button type="submit" class="text-xs text-[#F4C44E] opacity-80 hover:opacity-100 cursor-pointer">↵</button>
-      </form>
+    <!-- Search Input (Empty by default) -->
+    <form id="searchForm" class="flex-1 min-w-[140px] max-w-[230px] flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.06]">
+      <i data-lucide="search" class="w-3.5 h-3.5 text-[#F4C44E]/75 flex-shrink-0"></i>
+      <input
+        id="usernameInput"
+        type="text"
+        value=""
+        placeholder="github username..."
+        autocomplete="off"
+        spellcheck="false"
+        class="w-full bg-transparent text-xs font-medium text-[#F5F2EB] placeholder-white/40 outline-none"
+      />
+      <button type="submit" class="text-xs text-[#F4C44E] opacity-80 hover:opacity-100 cursor-pointer">↵</button>
+    </form>
 
-      <div id="searchPopover" class="hidden absolute left-0 top-10 w-56 rounded-2xl p-2 shadow-2xl z-50 glass-bar">
-        <div class="px-2 py-1 text-[10px] font-mono-sm uppercase tracking-widest text-white/40">Quick Profiles</div>
-        <div class="grid grid-cols-2 gap-1 mt-1">
-          <button type="button" data-quick="shadcn" class="quick-pick text-left px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/10 cursor-pointer">@shadcn</button>
-          <button type="button" data-quick="torvalds" class="quick-pick text-left px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/10 cursor-pointer">@torvalds</button>
-          <button type="button" data-quick="gaearon" class="quick-pick text-left px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/10 cursor-pointer">@gaearon</button>
-          <button type="button" data-quick="yyx990803" class="quick-pick text-left px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/10 cursor-pointer">@yyx990803</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- TOP SQUASHED-BOX PLATFORM SWITCHER (GITHUB | JIRA | GERRIT) -->
+    <!-- TOP SQUASHED-BOX PLATFORM SWITCHER -->
     <div class="squashed-box flex-shrink-0" id="topPlatformBox" role="group" aria-label="Source platform">
       <div class="squashed-glider" id="topPlatformGlider"></div>
       <button type="button" data-platform="github" class="squashed-btn">GitHub</button>
@@ -204,22 +187,82 @@
       <button type="button" data-platform="gerrit" class="squashed-btn">Gerrit</button>
     </div>
 
-    <!-- Refresh & Import/Settings -->
-    <div class="flex items-center gap-1 flex-shrink-0">
+    <!-- Saved Wishlist + Refresh + Settings -->
+    <div class="flex items-center gap-1 flex-shrink-0 relative">
+      <button id="wishlistBtn" type="button" class="px-2.5 h-8 rounded-xl flex items-center gap-1.5 hover:bg-white/10 transition cursor-pointer text-xs font-medium" title="Saved profiles">
+        <i data-lucide="bookmark" class="w-3.5 h-3.5 text-[#F4C44E]"></i>
+        <span id="wishlistCount" class="font-mono-sm text-[11px] text-white/75">0</span>
+      </button>
       <button id="refreshBtn" type="button" class="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-white/10 transition cursor-pointer" title="Refresh live data">
         <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-white/75"></i>
       </button>
       <button id="sourcesBtn" type="button" class="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-white/10 transition cursor-pointer" title="API Key, Auto-Refresh & Jira/Gerrit Import">
         <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#F4C44E]"></i>
       </button>
+
+      <!-- Wishlist Popover -->
+      <div id="wishlistPopover" class="hidden absolute right-0 top-11 w-72 rounded-2xl p-3 shadow-2xl z-50 glass-bar space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[10px] font-mono-sm uppercase tracking-widest text-[#F4C44E]/80">Saved Profiles</span>
+          <button type="button" id="clearWishlistBtn" class="text-[10px] font-mono-sm text-white/45 hover:text-[#FB7185] cursor-pointer">Clear all</button>
+        </div>
+        <div id="wishlistList" class="space-y-1.5 max-h-64 overflow-y-auto"></div>
+      </div>
     </div>
   </header>
 
-  <!-- GLIDING DOCK: STARTS AT BOTTOM, GLIDES TO TOP ON CLICK! -->
-  <nav id="glidingDock" class="rounded-full glass-bar shadow-2xl max-w-[calc(100%-24px)]">
+  <!-- EMPTY START / LANDING VIEW (NO DEFAULT RANDOM USER) -->
+  <section id="emptyView" class="view-enter min-h-screen flex flex-col items-center justify-center px-5 pt-24 pb-16 text-center max-w-xl mx-auto">
+    <!-- Subtle decorative orbital ring -->
+    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-6 relative" style="border: 1px solid rgba(244,196,78,0.28); background: radial-gradient(circle, rgba(244,196,78,0.14), transparent 70%);">
+      <span class="text-2xl text-[#F4C44E]">✦</span>
+    </div>
+
+    <div class="text-[11px] font-mono-sm uppercase tracking-[0.24em] text-[#F4C44E]/75">GitHub · Jira · Gerrit</div>
+    <h1 class="font-serif-ed text-5xl sm:text-6xl mt-2 tracking-tight leading-none">Developer Birth Chart</h1>
+    <p class="text-sm text-white/55 mt-3 max-w-md leading-relaxed">
+      Enter any GitHub username to chart their pull requests, issues, coding clock, and top repositories in real time.
+    </p>
+
+    <!-- Primary Centered Search Form -->
+    <form id="heroSearchForm" class="w-full max-w-md mt-7 flex items-center gap-2 p-2 rounded-2xl glass-bar shadow-2xl">
+      <div class="flex items-center gap-2.5 flex-1 pl-3">
+        <i data-lucide="search" class="w-4 h-4 text-[#F4C44E]/80 flex-shrink-0"></i>
+        <input
+          id="heroUsernameInput"
+          type="text"
+          value=""
+          placeholder="Type a GitHub username..."
+          autocomplete="off"
+          spellcheck="false"
+          class="w-full bg-transparent text-sm font-medium text-[#F5F2EB] placeholder-white/40 outline-none"
+        />
+      </div>
+      <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#F4C44E] text-[#07090D] hover:opacity-90 transition cursor-pointer whitespace-nowrap">
+        Chart →
+      </button>
+    </form>
+
+    <!-- Saved Wishlist Pills on Home Screen -->
+    <div id="homeWishlistWrap" class="hidden w-full max-w-md mt-8 space-y-3">
+      <div class="text-[10px] font-mono-sm uppercase tracking-[0.2em] text-white/40">Saved Wishlist</div>
+      <div id="homeWishlistPills" class="flex flex-wrap items-center justify-center gap-2"></div>
+    </div>
+  </section>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-30 flex items-center justify-center pointer-events-none">
+    <div class="glass-bar px-5 py-3 rounded-full flex items-center gap-3 shadow-2xl">
+      <span class="w-3.5 h-3.5 rounded-full border-2 border-[#F4C44E] border-t-transparent animate-spin"></span>
+      <span id="loadingLabel" class="text-xs font-mono-sm text-white/85">Syncing live GitHub chart...</span>
+    </div>
+  </div>
+
+  <!-- BOTTOM GLIDING DOCK (HIDDEN ON EMPTY HOME, STAYS AT BOTTOM WHEN PROFILE IS LOADED) -->
+  <nav id="glidingDock" class="hidden rounded-full glass-bar shadow-2xl max-w-[calc(100%-24px)]">
     <div class="dock-track" id="dockTrack">
       <div id="dockGlider"></div>
-      <button type="button" id="backChartBtn" class="hidden relative z-10 px-3 py-2 rounded-full text-xs font-mono-sm text-white/65 hover:text-[#F4C44E] transition cursor-pointer" title="Return to Birth Chart">✦ Chart</button>
+      <button type="button" id="backChartBtn" class="hidden relative z-10 px-3 py-2 rounded-full text-xs font-mono-sm text-white/65 hover:text-[#F4C44E] transition cursor-pointer">✦ Chart</button>
       <button type="button" data-dock-tab="prs" class="dock-tab">PRs</button>
       <button type="button" data-dock-tab="issues" class="dock-tab">Issues</button>
       <button type="button" data-dock-tab="clock" class="dock-tab">24h Clock</button>
@@ -227,15 +270,26 @@
     </div>
   </nav>
 
-  <!-- VIEW 0: MAIN ORBITAL BIRTH CHART (WHEN DOCK IS AT BOTTOM) -->
-  <main id="chartView" class="view-enter min-h-screen flex flex-col items-center justify-start px-5 pt-24 pb-36 max-w-6xl mx-auto">
+  <!-- MAIN ORBITAL BIRTH CHART VIEW -->
+  <main id="chartView" class="hidden view-enter min-h-screen flex flex-col items-center justify-start px-5 pt-24 pb-36 max-w-6xl mx-auto">
     <div class="text-center mb-4">
       <div id="zodiacLine" class="text-[11px] font-mono-sm uppercase tracking-[0.22em] text-[#F4C44E]/80">—</div>
-      <div class="flex items-center justify-center gap-3 mt-1.5">
+      <div class="flex flex-wrap items-center justify-center gap-3 mt-1.5">
         <img id="userAvatar" src="" alt="avatar" class="w-10 h-10 rounded-full object-cover ring-1 ring-[#F4C44E]/40" />
         <h1 id="userName" class="font-serif-ed text-4xl sm:text-6xl tracking-tight leading-none">—</h1>
       </div>
-      <div id="activePlatformHint" class="text-[11px] font-mono-sm text-white/50 mt-2">GitHub Live · Jira &amp; Gerrit ready</div>
+
+      <!-- Direct GitHub Profile Link + Save to Wishlist Button -->
+      <div class="flex flex-wrap items-center justify-center gap-2.5 mt-3">
+        <a id="githubProfileLink" href="https://github.com" target="_blank" rel="noopener noreferrer" class="glass-pill px-3.5 py-1.5 rounded-full text-xs font-mono-sm text-white/85 hover:text-[#F4C44E] inline-flex items-center gap-1.5">
+          <span id="githubHandleText">@username</span>
+          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+        </a>
+        <button id="saveProfileBtn" type="button" class="glass-pill px-3.5 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="bookmark" class="w-3.5 h-3.5 text-[#F4C44E]"></i>
+          <span id="saveProfileText">Save</span>
+        </button>
+      </div>
     </div>
 
     <!-- 3-COLUMN FLOATING CONSTELLATION -->
@@ -274,7 +328,7 @@
       </div>
     </div>
 
-    <!-- PR ORBIT STRIP (OPEN, MERGED, CLOSED, DRAFTS, NEEDS ATTENTION) -->
+    <!-- PR ORBIT STRIP -->
     <div class="w-full max-w-3xl mt-6">
       <div class="text-center text-[10px] font-mono-sm uppercase tracking-[0.2em] text-white/40 mb-3">Pull Request Orbit · Click any state to open</div>
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
@@ -302,15 +356,13 @@
     </div>
   </main>
 
-  <!-- VIEW 1: ACTIVE TAB SECTION (REVEALED CLEANLY BELOW GLIDING TOP DOCK) -->
+  <!-- ACTIVE TAB SECTION -->
   <section id="tabView" class="hidden view-enter min-h-screen max-w-3xl mx-auto px-5 pt-24 pb-32 space-y-6">
-    <!-- Section Header + Inline Squashed-Box Source Switcher for PRs / Issues -->
     <div class="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-white/10">
       <div>
         <div id="tabKicker" class="text-[10px] font-mono-sm uppercase tracking-[0.22em] text-[#F4C44E]/80">—</div>
         <h2 id="tabTitle" class="font-serif-ed text-4xl sm:text-5xl leading-none mt-1">—</h2>
       </div>
-      <!-- Inline Squashed-Box Switcher inside PRs & Issues sections -->
       <div id="inlineSourceWrap" class="squashed-box">
         <div class="squashed-glider" id="inlinePlatformGlider"></div>
         <button type="button" data-inline-platform="github" class="squashed-btn">GitHub</button>
@@ -318,7 +370,6 @@
         <button type="button" data-inline-platform="gerrit" class="squashed-btn">Gerrit</button>
       </div>
     </div>
-
     <div id="tabBody" class="space-y-6"></div>
   </section>
 
@@ -367,26 +418,41 @@
 
   <script>
     // =========================================================================
-    // STATE
+    // STATE & LOCALSTORAGE WISHLIST
     // =========================================================================
+    const WISHLIST_KEY = 'orbital_saved_profiles_v1';
+
+    function loadWishlist() {
+      try {
+        const raw = localStorage.getItem(WISHLIST_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
+    }
+
+    function saveWishlist(list) {
+      try { localStorage.setItem(WISHLIST_KEY, JSON.stringify(list)); } catch {}
+    }
+
     const state = {
-      username: 'shadcn',
+      username: '',
       token: '',
       livePoll: false,
       pollTimer: null,
-      platform: 'github', // 'github' | 'jira' | 'gerrit' (synced across top & inline squashed boxes)
-      activeTab: null,    // null (Birth Chart, dock at bottom) | 'prs' | 'issues' | 'clock' | 'repos' (dock at top)
+      platform: 'github',
+      activeTab: null,
       prFilter: 'all',
       jiraCustom: false,
       gerritCustom: false,
       data: null,
       jiraItems: [],
       gerritItems: [],
+      wishlist: loadWishlist(),
       activeCharts: []
     };
 
     // =========================================================================
-    // SAMPLE JIRA & GERRIT DATA
+    // SAMPLE JIRA & GERRIT
     // =========================================================================
     function buildSampleJira(username) {
       const now = Date.now(), ago = h => new Date(now - h * 3600000).toISOString();
@@ -409,14 +475,14 @@
     }
 
     // =========================================================================
-    // UTILITIES
+    // HELPERS
     // =========================================================================
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
     }
     function fmtNum(n) {
       if (n === null || n === undefined || Number.isNaN(n)) return '0';
@@ -471,42 +537,99 @@
       return { hours, peakH, peakStr: `${String(peakH).padStart(2, '0')}:00`, label };
     }
 
-    function buildFallbackSnapshot(username) {
-      const now = new Date();
-      const mk = (days, hr) => { const d = new Date(now.getTime() - days * 86400000); d.setUTCHours(hr, 20, 0, 0); return d.toISOString(); };
-      return {
-        isFallback: true,
-        user: { login: username, name: username, avatar_url: '', html_url: 'https://github.com/' + username, created_at: '2011-12-08T14:22:00Z', public_repos: 64, followers: 18400 },
-        prCounts: { total: 412, open: 14, merged: 368, closed: 24, draft: 6, attention: 5 },
-        issueTotal: 295,
-        prs: [
-          { title: 'feat(registry): support multi-theme tokens & CSS variables', repository_url: 'https://api.github.com/repos/' + username + '/ui', state: 'open', draft: false, comments: 4, pull_request: {}, created_at: mk(1, 15), html_url: 'https://github.com/' + username },
-          { title: 'wip(orbital): stream Gerrit + Jira comment alerts', repository_url: 'https://api.github.com/repos/' + username + '/tracker', state: 'open', draft: true, comments: 2, pull_request: {}, created_at: mk(2, 18), html_url: 'https://github.com/' + username },
-          { title: 'fix(cli): resolve workspace alias detection for monorepos', repository_url: 'https://api.github.com/repos/' + username + '/ui', state: 'closed', draft: false, comments: 3, pull_request: { merged_at: mk(4, 19) }, created_at: mk(5, 17), html_url: 'https://github.com/' + username },
-          { title: 'docs: add interactive birth chart wheel guide', repository_url: 'https://api.github.com/repos/' + username + '/docs', state: 'open', draft: false, comments: 0, pull_request: {}, created_at: mk(8, 21), html_url: 'https://github.com/' + username },
-          { title: 'chore: deprecate legacy theme adapter', repository_url: 'https://api.github.com/repos/' + username + '/ui', state: 'closed', draft: false, comments: 1, pull_request: {}, created_at: mk(14, 13), html_url: 'https://github.com/' + username }
-        ],
-        issues: [
-          { title: 'RFC: Accessible keyboard navigation for radial data wheels', repository_url: 'https://api.github.com/repos/' + username + '/ui', state: 'open', comments: 7, created_at: mk(3, 17), html_url: 'https://github.com/' + username },
-          { title: 'Bug: Rate limit banner should allow instant PAT paste', repository_url: 'https://api.github.com/repos/' + username + '/cli', state: 'closed', comments: 2, created_at: mk(10, 20), html_url: 'https://github.com/' + username },
-          { title: 'Feature: Cross-sync Jira & Gerrit CL review status', repository_url: 'https://api.github.com/repos/' + username + '/tracker', state: 'open', comments: 5, created_at: mk(18, 14), html_url: 'https://github.com/' + username }
-        ],
-        repos: [
-          { name: 'ui', description: 'Accessible, customizable component primitives.', stargazers_count: 82400, forks_count: 5400, language: 'TypeScript', updated_at: mk(1, 12), html_url: 'https://github.com/' + username },
-          { name: 'taxonomy', description: 'Open source application built with modern web primitives.', stargazers_count: 18200, forks_count: 2900, language: 'TypeScript', updated_at: mk(6, 15), html_url: 'https://github.com/' + username },
-          { name: 'next-contentlayer', description: 'Content pipeline starter kit.', stargazers_count: 4100, forks_count: 380, language: 'JavaScript', updated_at: mk(14, 18), html_url: 'https://github.com/' + username },
-          { name: 'design-tokens', description: 'Multi-theme CSS variable tokens.', stargazers_count: 2300, forks_count: 190, language: 'CSS', updated_at: mk(20, 10), html_url: 'https://github.com/' + username }
-        ],
-        events: [
-          { type: 'PushEvent', repo: { name: username + '/ui' }, created_at: mk(0, 16) },
-          { type: 'PullRequestEvent', repo: { name: username + '/ui' }, created_at: mk(1, 18) },
-          { type: 'IssuesEvent', repo: { name: username + '/cli' }, created_at: mk(2, 20) }
-        ]
-      };
+    // =========================================================================
+    // WISHLIST (SAVE / REMOVE / RENDER)
+    // =========================================================================
+    function isSaved(login) {
+      return state.wishlist.some(w => w.login.toLowerCase() === String(login || '').toLowerCase());
+    }
+
+    function toggleSaveCurrent() {
+      if (!state.data?.user) return;
+      const u = state.data.user;
+      if (isSaved(u.login)) {
+        state.wishlist = state.wishlist.filter(w => w.login.toLowerCase() !== u.login.toLowerCase());
+        showToast(`Removed @${u.login} from saved`);
+      } else {
+        state.wishlist.unshift({
+          login: u.login,
+          name: u.name || u.login,
+          avatar: u.avatar_url || '',
+          prs: state.data.prCounts.total
+        });
+        showToast(`Saved @${u.login} to wishlist`);
+      }
+      saveWishlist(state.wishlist);
+      renderWishlistUI();
+      updateSaveButton();
+    }
+
+    function updateSaveButton() {
+      if (!state.data?.user) return;
+      const saved = isSaved(state.data.user.login);
+      const btn = document.getElementById('saveProfileBtn');
+      const txt = document.getElementById('saveProfileText');
+      txt.textContent = saved ? 'Saved ★' : 'Save';
+      btn.style.borderColor = saved ? 'rgba(244, 196, 78, 0.55)' : 'rgba(255, 255, 255, 0.09)';
+      btn.style.color = saved ? '#F4C44E' : '#F5F2EB';
+    }
+
+    function renderWishlistUI() {
+      document.getElementById('wishlistCount').textContent = String(state.wishlist.length);
+
+      // Top popover list
+      const list = document.getElementById('wishlistList');
+      if (!state.wishlist.length) {
+        list.innerHTML = `<div class="py-5 text-center text-xs text-white/45">No saved profiles yet.<br/>Search a user and click Save.</div>`;
+      } else {
+        list.innerHTML = state.wishlist.map(w => `
+          <div class="flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-white/[0.06] transition">
+            <button type="button" data-load-saved="${escapeHtml(w.login)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer">
+              <img src="${w.avatar || avatarSvg(w.login)}" onerror="this.src='${avatarSvg(w.login)}'" alt="${escapeHtml(w.login)}" class="w-7 h-7 rounded-full object-cover flex-shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate">${escapeHtml(w.name)}</div>
+                <div class="text-[10px] font-mono-sm text-white/45 truncate">@${escapeHtml(w.login)} · ${fmtNum(w.prs || 0)} PRs</div>
+              </div>
+            </button>
+            <button type="button" data-remove-saved="${escapeHtml(w.login)}" class="w-6 h-6 rounded-full text-white/40 hover:text-[#FB7185] hover:bg-white/10 text-xs cursor-pointer" title="Remove">✕</button>
+          </div>
+        `).join('');
+      }
+
+      // Home screen wishlist pills
+      const homeWrap = document.getElementById('homeWishlistWrap');
+      const homePills = document.getElementById('homeWishlistPills');
+      if (state.wishlist.length) {
+        homeWrap.classList.remove('hidden');
+        homePills.innerHTML = state.wishlist.map(w => `
+          <button type="button" data-load-saved="${escapeHtml(w.login)}" class="glass-pill px-3.5 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-2 cursor-pointer">
+            <img src="${w.avatar || avatarSvg(w.login)}" onerror="this.src='${avatarSvg(w.login)}'" alt="" class="w-5 h-5 rounded-full object-cover" />
+            <span>@${escapeHtml(w.login)}</span>
+          </button>
+        `).join('');
+      } else {
+        homeWrap.classList.add('hidden');
+      }
+
+      document.querySelectorAll('[data-load-saved]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('wishlistPopover').classList.add('hidden');
+          loadUser(btn.getAttribute('data-load-saved'));
+        });
+      });
+      document.querySelectorAll('[data-remove-saved]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const login = btn.getAttribute('data-remove-saved');
+          state.wishlist = state.wishlist.filter(w => w.login.toLowerCase() !== login.toLowerCase());
+          saveWishlist(state.wishlist);
+          renderWishlistUI();
+          updateSaveButton();
+        });
+      });
     }
 
     // =========================================================================
-    // GLIDER POSITIONING (TOP SQUASHED BOX, INLINE SQUASHED BOX, BOTTOM/TOP DOCK)
+    // GLIDER POSITIONING
     // =========================================================================
     function syncSquashedBox(boxId, gliderId, attr) {
       const box = document.getElementById(boxId);
@@ -524,18 +647,11 @@
     }
 
     function syncDockGlider() {
-      const dock = document.getElementById('glidingDock');
       const glider = document.getElementById('dockGlider');
       const backBtn = document.getElementById('backChartBtn');
       const tabs = document.querySelectorAll('[data-dock-tab]');
+      backBtn.classList.toggle('hidden', !state.activeTab);
 
-      if (state.activeTab) {
-        backBtn.classList.remove('hidden');
-      } else {
-        backBtn.classList.add('hidden');
-      }
-
-      // Measure after backBtn visibility toggles
       requestAnimationFrame(() => {
         let activeEl = null;
         tabs.forEach(btn => {
@@ -557,15 +673,11 @@
       state.platform = plat;
       syncSquashedBox('topPlatformBox', 'topPlatformGlider', 'data-platform');
       syncSquashedBox('inlineSourceWrap', 'inlinePlatformGlider', 'data-inline-platform');
-      if (state.activeTab === 'prs' || state.activeTab === 'issues') {
-        renderTabView();
-      } else {
-        renderMain();
-      }
+      if (state.data && (state.activeTab === 'prs' || state.activeTab === 'issues')) renderTabView();
     }
 
     function setActiveTab(tab, prFilter) {
-      // Clicking active tab again returns to Birth Chart
+      if (!state.data) return;
       if (tab === state.activeTab && !prFilter) {
         state.activeTab = null;
       } else {
@@ -574,6 +686,7 @@
         else if (tab === 'prs' && !prFilter) state.prFilter = 'all';
       }
 
+      document.getElementById('emptyView').classList.add('hidden');
       const chartView = document.getElementById('chartView');
       const tabView = document.getElementById('tabView');
 
@@ -581,92 +694,166 @@
         chartView.classList.add('hidden');
         tabView.classList.remove('hidden');
         renderTabView();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         tabView.classList.add('hidden');
         chartView.classList.remove('hidden');
         renderMain();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       syncDockGlider();
     }
 
+    function goHomeEmpty() {
+      state.activeTab = null;
+      if (state.data) {
+        // Clicking brand while viewing a tab returns to Birth Chart; clicking again returns to empty search
+        if (!document.getElementById('tabView').classList.contains('hidden')) {
+          setActiveTab(null);
+          return;
+        }
+      }
+      state.data = null;
+      state.username = '';
+      document.getElementById('usernameInput').value = '';
+      document.getElementById('heroUsernameInput').value = '';
+      document.getElementById('chartView').classList.add('hidden');
+      document.getElementById('tabView').classList.add('hidden');
+      document.getElementById('glidingDock').classList.add('hidden');
+      document.getElementById('emptyView').classList.remove('hidden');
+      renderWishlistUI();
+    }
+
     // =========================================================================
-    // LIVE GITHUB FETCH
+    // LIVE GITHUB API FETCH (FIXED: ONLY 2 SEARCH CALLS — NO RATE-LIMIT 403!)
     // =========================================================================
     async function ghFetch(url) {
       const headers = { 'Accept': 'application/vnd.github+json' };
       if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
       const res = await fetch(url, { headers });
-      if (!res.ok) { const err = new Error(`GitHub ${res.status}`); err.status = res.status; throw err; }
+      if (!res.ok) {
+        const err = new Error(`GitHub ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
       return res.json();
     }
 
     async function loadUser(raw) {
       const username = (raw || '').trim().replace(/^@/, '');
-      if (!username) return;
+      if (!username) {
+        showToast('Enter a GitHub username first');
+        return;
+      }
       state.username = username;
       document.getElementById('usernameInput').value = username;
-      document.getElementById('searchPopover').classList.add('hidden');
+      document.getElementById('heroUsernameInput').value = username;
       if (!state.jiraCustom) state.jiraItems = buildSampleJira(username);
       if (!state.gerritCustom) state.gerritItems = buildSampleGerrit(username);
 
+      const loader = document.getElementById('loadingOverlay');
+      document.getElementById('loadingLabel').textContent = `Charting @${username}...`;
+      loader.classList.remove('hidden');
+
       try {
         const enc = encodeURIComponent(username);
-        const [user, repos, prAll, prOpen, prMerged, prClosedUnmerged, prDraft, prAttention, issueAll, events] = await Promise.all([
+
+        // 1. Core API calls (60/hr unauthenticated — separate from Search quota)
+        const [user, repos, events] = await Promise.all([
           ghFetch(`https://api.github.com/users/${enc}`),
-          ghFetch(`https://api.github.com/users/${enc}/repos?per_page=100&sort=updated`),
-          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr&per_page=30&sort=created&order=desc`).catch(() => ({ total_count: 0, items: [] })),
-          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:open+-is:draft&per_page=1`).catch(() => ({ total_count: 0 })),
-          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:merged&per_page=1`).catch(() => ({ total_count: 0 })),
-          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:closed+is:unmerged&per_page=1`).catch(() => ({ total_count: 0 })),
-          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:draft&per_page=1`).catch(() => ({ total_count: 0 })),
-          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr+is:open+comments:>0&per_page=1`).catch(() => ({ total_count: 0 })),
-          ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:issue&per_page=30&sort=created&order=desc`).catch(() => ({ total_count: 0, items: [] })),
+          ghFetch(`https://api.github.com/users/${enc}/repos?per_page=100&sort=updated`).catch(() => []),
           ghFetch(`https://api.github.com/users/${enc}/events/public?per_page=100`).catch(() => [])
         ]);
 
+        // 2. Just 2 sequential Search API calls (prevents GitHub secondary abuse 403!)
+        let prSearch = { total_count: 0, items: [] };
+        let issueSearch = { total_count: 0, items: [] };
+        let searchRateLimited = false;
+
+        try {
+          prSearch = await ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:pr&per_page=100&sort=created&order=desc`);
+        } catch (e) {
+          if (e.status === 403) searchRateLimited = true;
+        }
+
+        try {
+          issueSearch = await ghFetch(`https://api.github.com/search/issues?q=author:${enc}+type:issue&per_page=100&sort=created&order=desc`);
+        } catch (e) {
+          if (e.status === 403) searchRateLimited = true;
+        }
+
+        const prs = Array.isArray(prSearch.items) ? prSearch.items : [];
+        const issues = Array.isArray(issueSearch.items) ? issueSearch.items : [];
+
+        // Compute exact PR breakdown directly from the fetched PRs (zero extra API calls!)
+        const openCnt = prs.filter(p => p.state === 'open' && !p.draft).length;
+        const mergedCnt = prs.filter(p => Boolean(p.pull_request?.merged_at)).length;
+        const closedCnt = prs.filter(p => p.state === 'closed' && !p.pull_request?.merged_at).length;
+        const draftCnt = prs.filter(p => Boolean(p.draft)).length;
+        const attentionCnt = prs.filter(p => p.state === 'open' && (p.comments || 0) > 0).length;
+
         state.data = {
-          isFallback: false,
           user,
           repos: Array.isArray(repos) ? repos : [],
+          events: Array.isArray(events) ? events : [],
+          prs,
+          issues,
           prCounts: {
-            total: prAll.total_count || 0,
-            open: prOpen.total_count || 0,
-            merged: prMerged.total_count || 0,
-            closed: prClosedUnmerged.total_count || 0,
-            draft: prDraft.total_count || 0,
-            attention: prAttention.total_count || 0
+            total: prSearch.total_count || prs.length,
+            open: openCnt,
+            merged: mergedCnt,
+            closed: closedCnt,
+            draft: draftCnt,
+            attention: attentionCnt
           },
-          prs: Array.isArray(prAll.items) ? prAll.items : [],
-          issueTotal: issueAll.total_count || 0,
-          issues: Array.isArray(issueAll.items) ? issueAll.items : [],
-          events: Array.isArray(events) ? events : []
+          issueTotal: issueSearch.total_count || issues.length
         };
+
+        document.getElementById('emptyView').classList.add('hidden');
+        document.getElementById('glidingDock').classList.remove('hidden');
+
+        if (state.activeTab) {
+          document.getElementById('chartView').classList.add('hidden');
+          document.getElementById('tabView').classList.remove('hidden');
+          renderTabView();
+        } else {
+          document.getElementById('tabView').classList.add('hidden');
+          document.getElementById('chartView').classList.remove('hidden');
+          renderMain();
+        }
+        syncDockGlider();
+
+        if (searchRateLimited) {
+          showToast('GitHub Search limit hit — wait 30s or add a free token in Settings');
+        } else {
+          showToast(`Synced @${user.login}`);
+        }
       } catch (err) {
         if (err.status === 404) {
-          showToast(`@${username} not found on GitHub`);
+          showToast(`User "@${username}" not found on GitHub`);
+        } else if (err.status === 403) {
+          showToast('GitHub API rate limit reached — add a free token in Settings');
         } else {
-          state.data = buildFallbackSnapshot(username);
+          showToast(`Could not load @${username} — check connection and retry`);
         }
+      } finally {
+        loader.classList.add('hidden');
       }
-      renderMain();
-      if (state.activeTab) renderTabView();
     }
 
     // =========================================================================
-    // NATAL WHEEL & MAIN CHART VIEW
+    // NATAL WHEEL & MAIN VIEW
     // =========================================================================
     function computeHouses(data) {
       const stars = data.repos.reduce((s, r) => s + (r.stargazers_count || 0), 0);
-      const mergeRate = data.prCounts.total > 0 ? Math.round((data.prCounts.merged / data.prCounts.total) * 100) : 0;
+      const sampledTotal = data.prs.length || 1;
+      const mergeRate = Math.round((data.prCounts.merged / sampledTotal) * 100);
       const logScore = (v, max) => Math.min(100, Math.max(18, Math.round((Math.log10(v + 1) / Math.log10(max + 1)) * 100)));
       const jiraAtt = state.jiraItems.filter(j => j.needsAttention).length;
       const gerritAtt = state.gerritItems.filter(g => g.needsAttention).length;
 
       return [
         { key: 'PRs', symbol: '☉', score: logScore(data.prCounts.total, 1500), detail: `${data.prCounts.total.toLocaleString()} total PRs (${data.prCounts.open} open, ${data.prCounts.draft} drafts)` },
-        { key: 'Merge', symbol: '☽', score: Math.max(18, mergeRate), detail: `${data.prCounts.merged.toLocaleString()} merged (${mergeRate}% rate)` },
+        { key: 'Merge', symbol: '☽', score: Math.max(18, mergeRate), detail: `${data.prCounts.merged} merged (${mergeRate}% of latest ${data.prs.length})` },
         { key: 'Attention', symbol: '⚡', score: Math.min(100, Math.max(20, (data.prCounts.attention + jiraAtt + gerritAtt) * 12)), detail: `${data.prCounts.attention} PRs, ${jiraAtt} Jira & ${gerritAtt} Gerrit need attention` },
         { key: 'Issues', symbol: '☿', score: logScore(data.issueTotal, 1000), detail: `${data.issueTotal.toLocaleString()} GitHub issues` },
         { key: 'Jira', symbol: '◆', score: Math.min(100, Math.max(24, state.jiraItems.length * 18)), detail: `${state.jiraItems.length} Jira tickets (${jiraAtt} commented)` },
@@ -724,7 +911,7 @@
       if (!data) return;
       const u = data.user, c = data.prCounts, peak = getPeakHourInfo(data);
       const bornStr = new Date(u.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-      const mergePct = c.total > 0 ? Math.round((c.merged / c.total) * 100) : 0;
+      const mergePct = data.prs.length > 0 ? Math.round((c.merged / data.prs.length) * 100) : 0;
 
       document.getElementById('zodiacLine').textContent = `${getZodiac(u.created_at)} · Born ${bornStr}`;
       document.getElementById('userName').textContent = u.name || u.login;
@@ -732,8 +919,10 @@
       av.src = u.avatar_url || avatarSvg(u.login);
       av.onerror = () => { av.src = avatarSvg(u.login); };
 
-      const platLabels = { github: 'Viewing GitHub Live', jira: state.jiraCustom ? 'Viewing Jira (Imported)' : 'Viewing Jira (Sample)', gerrit: state.gerritCustom ? 'Viewing Gerrit (Imported)' : 'Viewing Gerrit (Sample)' };
-      document.getElementById('activePlatformHint').textContent = `${platLabels[state.platform]} · Select any tab below`;
+      const profileLink = document.getElementById('githubProfileLink');
+      profileLink.href = u.html_url || `https://github.com/${u.login}`;
+      document.getElementById('githubHandleText').textContent = `github.com/${u.login}`;
+      updateSaveButton();
 
       document.getElementById('statPrTotal').textContent = fmtNum(c.total);
       document.getElementById('statPrSub').textContent = `${mergePct}% merged`;
@@ -751,10 +940,11 @@
       document.getElementById('cntAttention').textContent = fmtNum(c.attention);
 
       renderWheel(computeHouses(data));
+      if (window.lucide) lucide.createIcons();
     }
 
     // =========================================================================
-    // FULL-PAGE TAB VIEW (WITH INLINE GITHUB | JIRA | GERRIT SQUASHED BOX)
+    // TAB VIEW RENDERER
     // =========================================================================
     function clearCharts() {
       state.activeCharts.forEach(c => { try { c.destroy(); } catch {} });
@@ -774,9 +964,8 @@
         requestAnimationFrame(() => syncSquashedBox('inlineSourceWrap', 'inlinePlatformGlider', 'data-inline-platform'));
       }
 
-      // ---------------- PRS SECTION (GITHUB / JIRA / GERRIT IN SAME SECTION) ----------------
       if (state.activeTab === 'prs') {
-        document.getElementById('tabKicker').textContent = `${state.platform.toUpperCase()} · PULL REQUESTS & REVIEWS`;
+        document.getElementById('tabKicker').textContent = `${state.platform.toUpperCase()} · @${data.user.login}`;
         document.getElementById('tabTitle').textContent = state.platform === 'github' ? 'Pull Requests' : (state.platform === 'gerrit' ? 'Gerrit CLs' : 'Jira Linked Reviews');
 
         if (state.platform === 'github') {
@@ -833,7 +1022,7 @@
                     </div>
                     ${needsAtt ? `<div class="inline-flex items-center gap-1.5 text-xs font-medium text-[#FB7185] bg-[#FB7185]/10 px-3 py-1.5 rounded-xl">● Needs attention · ${p.comments} comment${p.comments === 1 ? '' : 's'}</div>` : ''}
                   </a>`;
-              }).join('') : `<div class="item-card p-8 text-center text-xs text-white/50">No PRs in the latest 30 match this filter.</div>`}
+              }).join('') : `<div class="item-card p-8 text-center text-xs text-white/50">No PRs match this filter.</div>`}
             </div>
           `;
 
@@ -843,7 +1032,7 @@
 
           const months = {};
           data.prs.forEach(p => { if (!p.created_at) return; const d = new Date(p.created_at); const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; months[ym] = (months[ym] || 0) + 1; });
-          const keys = Object.keys(months).sort().slice(-8);
+          const keys = Object.keys(months).sort().slice(-10);
           const labels = keys.length ? keys.map(ym => { const [y, m] = ym.split('-'); return new Date(Date.UTC(Number(y), Number(m) - 1, 1)).toLocaleDateString(undefined, { month: 'short', year: '2-digit' }); }) : ['None'];
           state.activeCharts.push(new Chart(document.getElementById('prChartCanvas'), {
             type: 'bar',
@@ -857,15 +1046,14 @@
         }
       }
 
-      // ---------------- ISSUES SECTION (GITHUB / JIRA / GERRIT IN SAME SECTION) ----------------
       else if (state.activeTab === 'issues') {
-        document.getElementById('tabKicker').textContent = `${state.platform.toUpperCase()} · ISSUES & TICKETS`;
+        document.getElementById('tabKicker').textContent = `${state.platform.toUpperCase()} · @${data.user.login}`;
         document.getElementById('tabTitle').textContent = state.platform === 'jira' ? 'Jira Tickets' : (state.platform === 'gerrit' ? 'Gerrit Review Queue' : 'GitHub Issues');
 
         if (state.platform === 'github') {
           body.innerHTML = `
             <div class="space-y-4">
-              ${data.issues.length ? data.issues.slice(0, 20).map(i => {
+              ${data.issues.length ? data.issues.slice(0, 30).map(i => {
                 const needsAtt = i.state === 'open' && (i.comments || 0) > 0;
                 return `
                   <a href="${i.html_url}" target="_blank" rel="noopener noreferrer" class="item-card block p-5 space-y-2.5">
@@ -879,7 +1067,7 @@
                     </div>
                     ${needsAtt ? `<div class="inline-flex items-center gap-1.5 text-xs text-[#FB7185] bg-[#FB7185]/10 px-3 py-1.5 rounded-xl">● ${i.comments} comment${i.comments === 1 ? '' : 's'} · needs attention</div>` : ''}
                   </a>`;
-              }).join('') : `<div class="item-card p-8 text-center text-xs text-white/50">No recent public GitHub issues found.</div>`}
+              }).join('') : `<div class="item-card p-8 text-center text-xs text-white/50">No public GitHub issues found.</div>`}
             </div>
           `;
         } else if (state.platform === 'jira') {
@@ -889,10 +1077,9 @@
         }
       }
 
-      // ---------------- 24H CLOCK SECTION ----------------
       else if (state.activeTab === 'clock') {
         const peak = getPeakHourInfo(data);
-        document.getElementById('tabKicker').textContent = 'CIRCADIAN RHYTHM (UTC)';
+        document.getElementById('tabKicker').textContent = `CIRCADIAN RHYTHM (UTC) · @${data.user.login}`;
         document.getElementById('tabTitle').textContent = '24-Hour Coding Clock';
         body.innerHTML = `
           <div class="item-card p-6 space-y-5">
@@ -910,14 +1097,13 @@
         }));
       }
 
-      // ---------------- REPOS SECTION ----------------
       else if (state.activeTab === 'repos') {
         document.getElementById('tabKicker').textContent = `FLAGSHIP CODEBASES · ${data.user.public_repos} PUBLIC`;
         document.getElementById('tabTitle').textContent = 'Top Repositories';
-        const top = [...data.repos].sort((a, b) => (b.stargazers_count || 0) - (a.stargazers_count || 0)).slice(0, 8);
+        const top = [...data.repos].sort((a, b) => (b.stargazers_count || 0) - (a.stargazers_count || 0)).slice(0, 10);
         body.innerHTML = `
           <div class="space-y-4">
-            ${top.map(r => `
+            ${top.length ? top.map(r => `
               <a href="${r.html_url}" target="_blank" rel="noopener noreferrer" class="item-card block p-5 space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-semibold text-base">${escapeHtml(r.name)}</span>
@@ -926,7 +1112,7 @@
                 <p class="text-xs sm:text-sm text-white/55">${escapeHtml(r.description || 'No description.')}</p>
                 <div class="text-xs font-mono-sm text-white/40 pt-1">${r.language || 'Misc'} · ⑂ ${fmtNum(r.forks_count || 0)}</div>
               </a>
-            `).join('')}
+            `).join('') : `<div class="item-card p-8 text-center text-xs text-white/50">No public repositories found.</div>`}
           </div>
         `;
       }
@@ -1023,8 +1209,7 @@
             state.gerritCustom = true;
             showToast(`Imported ${state.gerritItems.length} Gerrit CLs`);
           }
-          renderMain();
-          if (state.activeTab) renderTabView();
+          if (state.data) { renderMain(); if (state.activeTab) renderTabView(); }
         } catch { showToast(`Could not parse ${kind} file`); }
       };
       reader.readAsText(file);
@@ -1033,18 +1218,10 @@
     // =========================================================================
     // EVENTS
     // =========================================================================
-    document.querySelectorAll('[data-platform]').forEach(btn => {
-      btn.addEventListener('click', () => setPlatform(btn.getAttribute('data-platform')));
-    });
-    document.querySelectorAll('[data-inline-platform]').forEach(btn => {
-      btn.addEventListener('click', () => setPlatform(btn.getAttribute('data-inline-platform')));
-    });
-    document.querySelectorAll('[data-dock-tab]').forEach(btn => {
-      btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-dock-tab')));
-    });
-    document.querySelectorAll('[data-jump-tab]').forEach(btn => {
-      btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-jump-tab')));
-    });
+    document.querySelectorAll('[data-platform]').forEach(btn => btn.addEventListener('click', () => setPlatform(btn.getAttribute('data-platform'))));
+    document.querySelectorAll('[data-inline-platform]').forEach(btn => btn.addEventListener('click', () => setPlatform(btn.getAttribute('data-inline-platform'))));
+    document.querySelectorAll('[data-dock-tab]').forEach(btn => btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-dock-tab'))));
+    document.querySelectorAll('[data-jump-tab]').forEach(btn => btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-jump-tab'))));
     document.querySelectorAll('[data-pr-state]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.platform = 'github';
@@ -1054,18 +1231,31 @@
     });
 
     document.getElementById('backChartBtn').addEventListener('click', () => setActiveTab(null));
-    document.getElementById('brandHomeBtn').addEventListener('click', () => setActiveTab(null));
+    document.getElementById('brandHomeBtn').addEventListener('click', goHomeEmpty);
+    document.getElementById('saveProfileBtn').addEventListener('click', toggleSaveCurrent);
 
-    const usernameInput = document.getElementById('usernameInput');
-    const searchPopover = document.getElementById('searchPopover');
-    usernameInput.addEventListener('focus', () => searchPopover.classList.remove('hidden'));
-    document.addEventListener('click', e => {
-      if (!e.target.closest('#searchForm') && !e.target.closest('#searchPopover')) searchPopover.classList.add('hidden');
+    document.getElementById('searchForm').addEventListener('submit', e => { e.preventDefault(); loadUser(document.getElementById('usernameInput').value); });
+    document.getElementById('heroSearchForm').addEventListener('submit', e => { e.preventDefault(); loadUser(document.getElementById('heroUsernameInput').value); });
+    document.getElementById('refreshBtn').addEventListener('click', () => { if (state.username) loadUser(state.username); else showToast('Enter a username first'); });
+
+    // Wishlist popover
+    const wishlistPopover = document.getElementById('wishlistPopover');
+    document.getElementById('wishlistBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      wishlistPopover.classList.toggle('hidden');
     });
-
-    document.getElementById('searchForm').addEventListener('submit', e => { e.preventDefault(); loadUser(usernameInput.value); });
-    document.querySelectorAll('.quick-pick').forEach(b => b.addEventListener('click', () => loadUser(b.getAttribute('data-quick'))));
-    document.getElementById('refreshBtn').addEventListener('click', () => loadUser(state.username));
+    document.getElementById('clearWishlistBtn').addEventListener('click', () => {
+      state.wishlist = [];
+      saveWishlist([]);
+      renderWishlistUI();
+      updateSaveButton();
+      showToast('Saved list cleared');
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#wishlistPopover') && !e.target.closest('#wishlistBtn')) {
+        wishlistPopover.classList.add('hidden');
+      }
+    });
 
     // Sources modal
     const sourcesModal = document.getElementById('sourcesModal');
@@ -1075,21 +1265,21 @@
       state.livePoll = !state.livePoll;
       clearInterval(state.pollTimer);
       document.getElementById('pollToggleBtn').textContent = state.livePoll ? 'ON (60s)' : 'OFF';
-      if (state.livePoll) state.pollTimer = setInterval(() => loadUser(state.username), 60000);
+      if (state.livePoll && state.username) state.pollTimer = setInterval(() => loadUser(state.username), 60000);
       showToast(state.livePoll ? 'Live 60s polling ON' : 'Auto-refresh OFF');
     });
     document.getElementById('jiraFileInput').addEventListener('change', e => handleImport(e.target.files[0], 'jira'));
     document.getElementById('gerritFileInput').addEventListener('change', e => handleImport(e.target.files[0], 'gerrit'));
     document.getElementById('resetSampleBtn').addEventListener('click', () => {
       state.jiraCustom = false; state.gerritCustom = false;
-      state.jiraItems = buildSampleJira(state.username); state.gerritItems = buildSampleGerrit(state.username);
-      renderMain(); if (state.activeTab) renderTabView();
+      state.jiraItems = buildSampleJira(state.username || 'dev'); state.gerritItems = buildSampleGerrit(state.username || 'dev');
+      if (state.data) { renderMain(); if (state.activeTab) renderTabView(); }
       showToast('Jira & Gerrit reset to sample');
     });
     document.getElementById('saveSourcesBtn').addEventListener('click', () => {
       state.token = document.getElementById('tokenInput').value.trim();
       sourcesModal.classList.add('hidden');
-      loadUser(state.username);
+      if (state.username) loadUser(state.username);
     });
 
     window.addEventListener('resize', () => {
@@ -1101,8 +1291,8 @@
     window.addEventListener('DOMContentLoaded', () => {
       if (window.lucide) lucide.createIcons();
       syncSquashedBox('topPlatformBox', 'topPlatformGlider', 'data-platform');
-      syncDockGlider();
-      loadUser('shadcn');
+      renderWishlistUI();
+      // Start clean with empty search box — no default random user!
     });
   </script>
 </body>
