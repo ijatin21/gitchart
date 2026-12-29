@@ -1,6 +1,6 @@
 # Orbital — GitHub, Jira & Gerrit Birth Chart
 
-**Live Demo:** [Open on Vercel](https://gitchart.vercel.app)
+**Open on Vercel:** [Open on Vercel]gitchart-omega.vercel.app
 
 Orbital is a real-time developer tracker that turns any GitHub profile into an interactive birth chart—alongside Jira tickets and Gerrit code reviews in one clean dark interface.
 
